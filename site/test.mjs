@@ -7,6 +7,7 @@ import { focus } from '../grove/sea.mjs'
 import { paint } from '../grove/paint.mjs'
 import { record } from './record.mjs'
 import { frame, locate, link } from './archive.mjs'
+import { render } from './render.mjs'
 import { viewport } from './viewport.mjs'
 
 const save = JSON.parse(readFileSync(new URL('../grove/world.json', import.meta.url)))
@@ -76,7 +77,14 @@ test('island records include both erosion and collisions without changing the ph
 })
 
 test('the full-screen scene expands beyond the profile without cropping the central island', () => {
-  for (const [w, h] of [[320, 568], [390, 844], [844, 390], [768, 1024], [1440, 900], [1920, 800]]) {
+  for (const [w, h] of [
+    [320, 568],
+    [390, 844],
+    [844, 390],
+    [768, 1024],
+    [1440, 900],
+    [1920, 800],
+  ]) {
     const bounds = viewport(w, h)
     const { left, top, width, height } = bounds
     assert.ok(width * h >= w * height)
@@ -89,5 +97,23 @@ test('the full-screen scene expands beyond the profile without cropping the cent
       assert.ok(svg.includes(`viewBox="${left} ${top} ${width} ${height}"`))
       assert.doesNotMatch(svg, /NaN|undefined|Infinity/)
     }
+  }
+})
+
+test('scrubbing pauses motion without changing the selected island or the final artwork', async () => {
+  const state = frame(book, end)
+  const bounds = viewport(390, 844)
+  const island = state.sea.islands.at(-1)
+  for (const view of [null, island]) {
+    const job = { state, id: view?.id ?? 0, bounds }
+    const preview = render({ ...job, still: true })
+    const settled = render({ ...job, still: false })
+    const artwork = await settled.blob.text()
+    assert.equal(preview.night, settled.night)
+    assert.equal(artwork, paint(state, view, bounds))
+    assert.equal(
+      await preview.blob.text(),
+      artwork.replace('</style>', '*{animation:none!important}</style>'),
+    )
   }
 })

@@ -9,18 +9,23 @@ const file = (path) => new URL(path, import.meta.url)
 const read = (path) => readFile(file(path), 'utf8')
 const book = record(JSON.parse(await read('../grove/world.json')))
 assert.equal(paint(frame(book, book.days.length - 1)), (await read('../grove/grove.svg')).trim())
-const bundle = await build({
-  entryPoints: [file('app.mjs').pathname],
-  bundle: true,
-  minify: true,
-  write: false,
-  legalComments: 'none',
-  format: 'iife',
-})
+async function bundle(entry, globalName) {
+  const result = await build({
+    entryPoints: [file(entry).pathname],
+    globalName,
+    bundle: true,
+    minify: true,
+    write: false,
+    legalComments: 'none',
+    format: 'iife',
+  })
+  return result.outputFiles[0].text.replaceAll('</script', '<\\/script')
+}
 const inline = {
   style: await read('style.css'),
   book: JSON.stringify(book).replaceAll('<', '\\u003c'),
-  script: bundle.outputFiles[0].text.replaceAll('</script', '<\\/script'),
+  painter: await bundle('render.mjs', 'grovePainter'),
+  script: await bundle('app.mjs'),
 }
 const html = (await read('index.html')).replace(/@@(\w+)@@/g, (_, key) => inline[key])
 await mkdir(file('dist'), { recursive: true })

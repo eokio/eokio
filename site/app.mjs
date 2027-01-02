@@ -1,5 +1,5 @@
 import { dateOf, dayOf } from '../grove/calendar.mjs'
-import { paint, weatherFor } from '../grove/paint.mjs'
+import { loadScene, present } from './scenes.mjs'
 import { habitats, seasons, season, focus } from '../grove/sea.mjs'
 import { frame, locate, name, link } from './archive.mjs'
 import { viewport } from './viewport.mjs'
@@ -55,66 +55,103 @@ function updateAddress(day, id) {
   addressTimer = setTimeout(() => history.replaceState(null, '', link(day, id)), 150)
 }
 
-function show(day, id, update = true) {
+let rendering = false
+let dragging = false
+let previewAt = 0
+let previewTimer
+let settle
+
+function show(day, id, { update = true, scrub = false, instant = false } = {}) {
   clearTimeout(timer)
+  if (update) clearTimeout(addressTimer)
+  clearTimeout(settle)
   day = Math.max(1, Math.min(end, day))
+  if (!playing) moveThumb(day)
   const state = frame(book, day)
-  const isle = state.sea.islands.find((a) => a.id === id) ?? null
-  id = isle?.id ?? 0
-  const view = { day, id }
-  pending = view
-  const img = new Image()
+  if (!state.sea.islands.some((a) => a.id === id)) id = 0
+  pending = {
+    day,
+    id,
+    state,
+    update,
+    scrub,
+    instant,
+    still: reduced.matches || scrub || (playing && day !== end),
+  }
+  if (scrub && !dragging) settle = setTimeout(() => show(day, id), 125)
+  scheduleRender()
+}
+
+function scheduleRender() {
+  if (rendering) return
+  clearTimeout(previewTimer)
+  const delay = previewAt - performance.now()
+  if (pending.scrub && delay > 0) previewTimer = setTimeout(renderLatest, delay)
+  else renderLatest()
+}
+
+async function renderLatest() {
+  rendering = true
+  const view = pending
   const width = art.clientWidth
   const height = art.clientHeight
-  const bounds = viewport(width, height)
-  let svg = paint(state, isle, bounds)
-  if (reduced.matches || playing)
-    svg = svg.replace('</style>', '*{animation:none!important}</style>')
-  const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }))
-  img.alt = `${name(id)} on ${stamp(day)}, ${seasons[season(day)]}${state.sea.whale && !id ? ', with a sky whale' : ''}`
-  img.onerror = () => {
-    URL.revokeObjectURL(url)
-    if (view !== pending) return
-    transport(false)
-    $('toast').textContent = 'Could not load this day.'
-  }
-  img.onload = () => {
-    URL.revokeObjectURL(url)
-    if (view !== pending) return
+  const started = performance.now()
+  if (view.scrub) previewAt = started + 1000 / 12
+  try {
+    const scene = await loadScene({ ...view, bounds: viewport(width, height) })
     if (width !== art.clientWidth || height !== art.clientHeight) {
-      show(day, id, update)
-      return
+      if (pending === view) pending = { ...view }
+    } else if (view === pending || (view.scrub && pending.scrub)) {
+      display(view, scene, width, height)
     }
-    const center =
-      width !== lastWidth || height !== lastHeight || id !== current?.id || day === 1 || day === end
-    current = view
-    lastWidth = width
-    lastHeight = height
-    document.body.classList.toggle('daylight', !weatherFor(state, isle).night)
-    art.replaceChildren(img)
-    art.setAttribute('aria-label', img.alt + '. Toggle controls')
-    if (center) art.scrollLeft = (art.scrollWidth - art.clientWidth) / 2
-    $('name').textContent = name(id)
-    $('season').textContent = seasons[season(day)] + ' season'
-    $('rain').textContent = `${state.today} commit${state.today === 1 ? '' : 's'}`
-    $('age').textContent = 'Day ' + day.toLocaleString('en-US')
-    $('date').value = dateOf(day)
-    $('stamp').textContent = stamp(day)
-    $('day').value = day
-    $('day').setAttribute('aria-valuetext', stamp(day))
-    $('track').style.setProperty('--pos', pct(day))
-    $('prev').disabled = day === 1
-    $('start').disabled = day === 1 && !id
-    $('next').disabled = day === end
-    $('end').disabled = day === end && id === (focus(state)?.id ?? 0)
-    if (update && !playing) updateAddress(day, id)
-    if (!playing) return
-    if (day === end) {
+  } catch (error) {
+    if (view === pending) {
       transport(false)
-      show(day, id)
-    } else timer = setTimeout(advance, 125)
+      $('toast').textContent = 'Could not load this day.'
+      console.error(error)
+    }
+  } finally {
+    rendering = false
   }
-  img.src = url
+  if (pending !== view) scheduleRender()
+  else if (playing) timer = setTimeout(advance, Math.max(0, 125 - (performance.now() - started)))
+}
+
+function display(view, { img, night }, width, height) {
+  const { day, id, state, update, scrub } = view
+  const resized = width !== lastWidth || height !== lastHeight
+  const travel = id !== current?.id
+  const center = resized || travel || day === 1 || day === end
+  let duration = travel ? 250 : 160
+  if (playing || scrub) duration = playing ? 100 : 75
+  if (view.instant || resized || reduced.matches || (current?.day === day && !travel)) duration = 0
+  img.alt = `${name(id)} on ${stamp(day)}, ${seasons[season(day)]}${state.sea.whale && !id ? ', with a sky whale' : ''}`
+  present(art, img, duration, center)
+  current = view
+  lastWidth = width
+  lastHeight = height
+  document.body.classList.toggle('daylight', !night)
+  art.setAttribute('aria-label', img.alt + '. Toggle controls')
+  $('name').textContent = name(id)
+  $('season').textContent = seasons[season(day)] + ' season'
+  $('rain').textContent = `${state.today} commit${state.today === 1 ? '' : 's'}`
+  $('age').textContent = 'Day ' + day.toLocaleString('en-US')
+  $('date').value = dateOf(day)
+  $('stamp').textContent = stamp(day)
+  if (pending !== view) return
+  if (playing) moveThumb(day)
+  $('prev').disabled = day === 1
+  $('start').disabled = day === 1 && !id
+  $('next').disabled = day === end
+  $('end').disabled = day === end && id === (focus(state)?.id ?? 0)
+  if (day === end && playing) transport(false)
+  if (update && !playing && !scrub) updateAddress(day, id)
+}
+
+function moveThumb(day) {
+  if ($('day').valueAsNumber !== day) $('day').value = day
+  $('day').setAttribute('aria-valuetext', stamp(day))
+  $('track').style.setProperty('--pos', pct(day))
 }
 
 function pause() {
@@ -122,9 +159,9 @@ function pause() {
   transport(false)
   show(current.day, current.id)
 }
-function go(day, id = pending.id) {
-  transport(false)
-  show(day, id)
+function go(day, id = pending.id, instant = false) {
+  if (playing) transport(false)
+  show(day, id, { instant })
 }
 function advance() {
   const day = current.day === end ? 1 : Math.min(end, current.day + Number($('speed').value))
@@ -151,21 +188,27 @@ function nearest(day) {
   const margin = Math.min(0.028, 10 / $('day').clientWidth)
   return marks.find((mark) => Math.abs(day - mark.day) / end < margin)
 }
-let dragging = false
 $('day').onpointerdown = () => {
   dragging = true
+  pause()
 }
 $('day').oninput = (e) => {
   const day = Number(e.target.value)
-  const mark = dragging && nearest(day)
-  if (mark) go(mark.day, 0)
-  else go(day)
+  if (playing) transport(false)
+  show(day, pending.id, { scrub: true })
 }
 window.addEventListener('pointerup', () => {
+  if (dragging && pending.scrub) {
+    const mark = nearest(pending.day)
+    if (mark) go(mark.day, 0)
+    else go(pending.day)
+  }
   dragging = false
 })
 window.addEventListener('pointercancel', () => {
+  if (dragging && pending.scrub) go(pending.day)
   dragging = false
+  $('tip').hidden = true
 })
 $('day').onpointermove = (e) => {
   const { left, width } = $('day').getBoundingClientRect()
@@ -180,7 +223,7 @@ $('day').onpointermove = (e) => {
 $('day').onpointerleave = $('day').onpointerup = () => {
   $('tip').hidden = true
 }
-reduced.onchange = () => show(pending.day, pending.id, false)
+reduced.onchange = () => show(pending.day, pending.id, { update: false })
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) pause()
 })
@@ -210,7 +253,7 @@ let resizing
 new ResizeObserver(() => {
   clearTimeout(resizing)
   if (lastWidth && (art.clientWidth !== lastWidth || art.clientHeight !== lastHeight)) {
-    resizing = setTimeout(() => show(pending.day, pending.id, false), 90)
+    resizing = setTimeout(() => show(pending.day, pending.id, { update: false }), 90)
   }
 }).observe(art)
 for (const surface of document.querySelectorAll('.glass')) {
@@ -225,8 +268,8 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && $('scene').classList.contains('expanded')) expand()
   if (e.target.matches('input,select') || e.defaultPrevented) return
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') e.preventDefault()
-  if (e.key === 'ArrowLeft') $('prev').click()
-  if (e.key === 'ArrowRight') $('next').click()
+  if (e.key === 'ArrowLeft') go(pending.day - 1, pending.id, true)
+  if (e.key === 'ArrowRight') go(pending.day + 1, pending.id, true)
   if (e.code === 'Space' && e.target === document.body) {
     e.preventDefault()
     $('play').click()
@@ -264,7 +307,7 @@ function entry(parent, html, day, id) {
 }
 
 $('place').onclick = $('atlas').onclick = () => {
-  const { day, id } = current ?? pending
+  const { day, id } = playing ? current : pending
   openPanel('World map')
   heading(stamp(day))
   const grid = document.createElement('div')
@@ -331,7 +374,7 @@ $('chronicles').onclick = () => {
 let hideToast
 $('share').onclick = async () => {
   pause()
-  const { day, id } = current ?? pending
+  const { day, id } = pending
   const url = 'https://eokio.github.io/eokio/' + link(day, id)
   try {
     await navigator.clipboard.writeText(url)
@@ -350,4 +393,4 @@ $('share').onclick = async () => {
     input.select()
   }
 }
-show(initial.day, initial.id, location.search !== '')
+show(initial.day, initial.id, { update: location.search !== '' })
