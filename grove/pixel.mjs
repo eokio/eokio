@@ -10,20 +10,20 @@ export function random(seed) {
     return floor((n * x) / 2147483647)
   }
 }
-export function canvas() {
-  const rows = Array.from({ length: H }, () => new Array(W))
+export function canvas({ left = 0, top = 0, width = W, height = H } = {}) {
+  const rows = Array.from({ length: height }, () => new Array(width))
   function rect(x, y, w, h, c) {
-    x = round(x)
-    y = round(y)
+    x = round(x) - left
+    y = round(y) - top
     const l = max(x, 0),
-      r = min(W, x + round(w))
+      r = min(width, x + round(w))
     if (l >= r) return
-    for (let k = max(0, y); k < min(H, y + round(h)); k++) rows[k].fill(c, l, r)
+    for (let k = max(0, y); k < min(height, y + round(h)); k++) rows[k].fill(c, l, r)
   }
   function dot(x, y, c) {
-    x = round(x)
-    y = round(y)
-    if (x >= 0 && x < W && y >= 0 && y < H) rows[y][x] = c
+    x = round(x) - left
+    y = round(y) - top
+    if (x >= 0 && x < width && y >= 0 && y < height) rows[y][x] = c
   }
   function oval(x, y, w, h, c) {
     h = round(h)
@@ -57,13 +57,26 @@ export function canvas() {
   }
   function layer() {
     const paths = new Map()
-    for (let y = 0; y < H; y++) {
+    for (let y = 0; y < height; y++) {
       const row = rows[y]
-      for (let x = 0; x < W;) {
+      for (let x = 0; x < width;) {
         const c = row[x],
           a = x++
-        while (x < W && row[x] === c) x++
-        if (c) paths.set(c, (paths.get(c) || '') + 'M' + a + ' ' + y + 'h' + (x - a) + 'v1H' + a + 'Z')
+        while (x < width && row[x] === c) x++
+        if (c)
+          paths.set(
+            c,
+            (paths.get(c) || '') +
+              'M' +
+              (a + left) +
+              ' ' +
+              (y + top) +
+              'h' +
+              (x - a) +
+              'v1H' +
+              (a + left) +
+              'Z',
+          )
       }
       row.fill(null)
     }

@@ -7,6 +7,7 @@ import { focus } from '../grove/sea.mjs'
 import { paint } from '../grove/paint.mjs'
 import { record } from './record.mjs'
 import { frame, locate, link } from './archive.mjs'
+import { viewport } from './viewport.mjs'
 
 const save = JSON.parse(readFileSync(new URL('../grove/world.json', import.meta.url)))
 const book = record(save)
@@ -72,4 +73,21 @@ test('island records include both erosion and collisions without changing the ph
   assert.ok(s.sea.lost && s.sea.joined)
   assert.equal(events.filter((e) => e.target === null).length, s.sea.lost)
   assert.equal(events.filter((e) => e.target).length, s.sea.joined)
+})
+
+test('the full-screen scene expands beyond the profile without cropping the central island', () => {
+  for (const [w, h] of [[320, 568], [390, 844], [844, 390], [768, 1024], [1440, 900], [1920, 800]]) {
+    const bounds = viewport(w, h)
+    const { left, top, width, height } = bounds
+    assert.ok(width * h >= w * height)
+    assert.ok((w * height) / h >= 300)
+    assert.equal(left + width / 2, 240)
+    assert.ok(top < 0 && top + height >= 270)
+    const state = frame(book, end)
+    for (const view of [null, state.sea.islands[0]]) {
+      const svg = paint(state, view, bounds)
+      assert.ok(svg.includes(`viewBox="${left} ${top} ${width} ${height}"`))
+      assert.doesNotMatch(svg, /NaN|undefined|Infinity/)
+    }
+  }
 })

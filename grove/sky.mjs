@@ -1,7 +1,7 @@
 import { migration, arc, lights } from './passage.mjs'
 import { W, colors, random, seq, round, floor, sqrt, sin, max, abs, glow, gradient } from './pixel.mjs'
 
-export function sky(p, { night, magic, dry, today, whale, phase, frost, terrain }) {
+export function sky(p, { night, magic, dry, today, whale, phase, frost, terrain }, bounds) {
   const { rect: r, dot, oval: o, layer } = p
   const rand = random(terrain === undefined ? 81 : 1 + (terrain % 2147483646))
   const air = colors(
@@ -43,8 +43,18 @@ export function sky(p, { night, magic, dry, today, whale, phase, frost, terrain 
               ? '96afc8 6686ae 476891 314969'
               : 'b0c9db 7ca6bf 5282a5 364c7d',
   )
-  const x = 375,
-    y = 58
+  const { top = 0, left = 0, width = 480, height = 270 } = bounds ?? {}
+  const right = left + width
+  const bottom = top + height
+  const lift = max(0, round((-top - 48) * 0.82))
+  const portrait = bounds && bounds.span < W
+  const x = portrait ? 335 : 375
+  const y = 58 - lift - (portrait && lift < 65 ? 42 : 0)
+  const sheet = (base, opacity) =>
+    `<rect x="${left}" y="${base}" width="${width}" height="${bottom - base}" fill="url(#mist)" opacity="${opacity}"/>`
+  const backdrop = bounds
+    ? `<rect x="${left}" y="${top}" width="${width}" height="${270 - top}" fill="url(#air)"/>`
+    : '<rect width="480" height="270" fill="url(#air)"/>'
   const warm = night ? 'b7cbff' : today ? 'd9ecff' : 'ffba80'
   const defs =
     gradient('air', air) +
@@ -52,12 +62,25 @@ export function sky(p, { night, magic, dry, today, whale, phase, frost, terrain 
     gradient('mist', [clouds[3] + '0', clouds[3] + '.88']) +
     gradient('fire', colors('fff999 ffa92a.45 ff7d260'), true) +
     gradient('aqua', colors('e3ffff 6cffff.52 4edfff0'), true)
-  let out =
-    '<defs>' +
-    defs +
-    '</defs><rect width="480" height="270" fill="url(#air)"/>' +
-    glow(x, y, 159, 'light', night ? 0.29 : 0.93)
-  if (whale || frost) out += lights()
+  let out = '<defs>' + defs + '</defs>' + backdrop + glow(x, y, 159, 'light', night ? 0.29 : 0.93)
+  if (whale || frost) {
+    out += bounds
+      ? `<g transform="translate(${left} ${top}) scale(${width / 480} ${1 - top / 100})">${lights()}</g>`
+      : lights()
+  }
+  if (bounds && night) {
+    const star = random(529)
+    for (let i = 0; i < (width * (108 - top)) / 300; i++) {
+      const u = left + star(width),
+        v = top + star(108 - top)
+      if (v >= 0 && u >= 0 && u < W) continue
+      dot(u, v, i % 3 ? 'fff5d2' : '8abdef')
+      if (i % 19 === 0) {
+        r(u - 1, v, 3, 1, 'ffbbbf')
+        r(u, v - 2, 1, 5, 'fff1b0')
+      }
+    }
+  }
   if (night || magic) {
     for (let i = 0; i < 168; i++) {
       const u = rand(W),
@@ -71,7 +94,7 @@ export function sky(p, { night, magic, dry, today, whale, phase, frost, terrain 
   }
   if (night) {
     o(x, y, 22, 22, '504b8e')
-    arc(p, phase)
+    arc(p, phase, x, y)
   } else {
     o(x, y, 22, 22, 'fff6c7')
     o(x, y, 21, 21, 'ffffed')
@@ -101,6 +124,14 @@ export function sky(p, { night, magic, dry, today, whale, phase, frost, terrain 
       r(u - 14, base + rand(7) - 5, rand(36) + 4, 1, clouds[3 - depth])
     }
   }
+  if (bounds) {
+    for (let u = -125; u > left - 96; u -= 120) bank(u, 91, 82, 56, 0)
+    for (let u = 605; u < right + 96; u += 120) bank(u, 91, 82, 56, 0)
+    if (lift > 42) {
+      bank(42, 52 - round(lift * 0.46), 111, 51, 0)
+      bank(457, 60 - round(lift * 0.46), 104, 67, 0)
+    }
+  }
   bank(-5, 83, 88, 64, 0)
   bank(104, 94, 44, 25, 0)
   bank(485, 101, 76, 69, 0)
@@ -123,10 +154,13 @@ export function sky(p, { night, magic, dry, today, whale, phase, frost, terrain 
       if (u > 1 && u < w * 0.72 && k > 0) r(cx + u, top, 1, rand(8) + 5, ridges[k - 1])
       if (k > 0 && rand(4) === 0) {
         const z = rand(k * 4) + 3
-        for (let i = 0; i < z; i++) r(cx + u - floor(i / 5), top - z + i, 1 + floor(i / 5) * 2, 1, color)
+        for (let i = 0; i < z; i++)
+          r(cx + u - floor(i / 5), top - z + i, 1 + floor(i / 5) * 2, 1, color)
       }
     }
   }
+  for (let x = -88; x >= left - 44; x -= 44) peak(x, 88 + rand(47), 42, 0, 74)
+  for (let x = 528; x <= right + 44; x += 44) peak(x, 88 + rand(47), 42, 0, 74)
   for (let i = -1; i <= 11; i++) peak(44 * i, 88 + rand(47), 42, 0, 74)
   for (const [u, v, w] of [
     [11, 99, 40],
@@ -138,7 +172,13 @@ export function sky(p, { night, magic, dry, today, whale, phase, frost, terrain 
     [461, 93, 29],
   ])
     peak(u, v, w, 1, 94)
-  out += layer() + '<rect y="78" width="480" height="192" fill="url(#mist)" opacity=".63"/>'
+  out +=
+    layer() +
+    (bounds
+      ? sheet(78, '.63')
+      : '<rect y="78" width="480" height="192" fill="url(#mist)" opacity=".63"/>')
+  for (let x = -69; x >= left - 50; x -= 62) peak(x, 110 + rand(55), 49, 2, 80)
+  for (let x = 542; x <= right + 50; x += 62) peak(x, 110 + rand(55), 49, 2, 80)
   for (const [u, v, w] of [
     [-7, 111, 52],
     [44, 161, 48],
@@ -149,7 +189,18 @@ export function sky(p, { night, magic, dry, today, whale, phase, frost, terrain 
     [480, 110, 42],
   ])
     peak(u, v, w, 2, 94)
-  out += layer() + '<rect y="123" width="480" height="147" fill="url(#mist)" opacity=".72"/>'
+  out +=
+    layer() +
+    (bounds
+      ? sheet(123, '.72')
+      : '<rect y="123" width="480" height="147" fill="url(#mist)" opacity=".72"/>')
+  if (bounds) {
+    r(left, 220, width, bottom - 220, clouds[1])
+    for (let x = -180; x >= left - 80; x -= 90) bank(x, 236, 92, 38 + rand(20), 1)
+    for (let x = 630; x <= right + 80; x += 90) bank(x, 236, 92, 38 + rand(20), 1)
+    for (let x = -100; x >= left - 80; x -= 100) bank(x, 288, 96, 43 + rand(24), 0)
+    for (let x = 600; x <= right + 80; x += 100) bank(x, 288, 96, 43 + rand(24), 0)
+  }
   for (let i = -1; i < 7; i++) bank(i * 90, 236, 92, 38 + rand(20), 1)
   for (let i = 0; i < 6; i++) bank(i * 100, 288, 96, 43 + rand(24), 0)
   for (let i = 0; i < 12; i++) {
@@ -158,10 +209,21 @@ export function sky(p, { night, magic, dry, today, whale, phase, frost, terrain 
     r(u, v, 9 + rand(25), 1, clouds[3])
   }
   out += layer()
+  if (bottom > 285) {
+    for (let base = 327; base <= bottom + 55; base += 48) {
+      const depth = base > 380 ? 1 : 0
+      r(left, base - 22, width, 50, clouds[2 - depth])
+      for (let x = left; x <= right + 72; x += 84) bank(x, base, 94, 53 + rand(28), depth)
+    }
+    out += layer()
+  }
   const birds = seq(6, (i) => {
     const u = [87, 100, 111, 122, 335, 346][i],
       v = [53, 43, 48, 38, 29, 25][i]
     return `<path transform="translate(${u} ${v})" d="M-5 -2l3 0 2 2 2 -3h3l-3 1 -2 4 -2 -2z" fill="#${night ? 'ffdaae' : '414470'}"/>`
   })
-  return out + (whale ? migration() : '<g class="birds">' + birds + '</g>')
+  const visitors = whale ? migration() : '<g class="birds">' + birds + '</g>'
+  const dx = whale && portrait ? 101 : 0
+  const dy = -round(lift * 0.78) - (portrait && lift < 65 ? 14 : 0)
+  return out + (dx || dy ? `<g transform="translate(${dx} ${dy})">${visitors}</g>` : visitors)
 }

@@ -113,14 +113,14 @@ export function migration() {
   )
 }
 
-export function arc(p, phase) {
+export function arc(p, phase, x = 375, y = 58) {
   const { rect: r } = p
   const angle = phase * PI * 2
   for (let v = -21; v <= 21; v++) {
     const w = round(Math.sqrt(451 - v * v))
     const inner = round(w * cos(angle))
     const amount = w - inner
-    if (amount > 0) r(375 + (phase < 0.5 ? inner : -w), 58 + v, amount, 1, 'fff7cd')
+    if (amount > 0) r(x + (phase < 0.5 ? inner : -w), y + v, amount, 1, 'fff7cd')
   }
 }
 export function lights() {

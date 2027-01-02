@@ -5,24 +5,28 @@ import { village } from './village.mjs'
 import { tree } from './tree.mjs'
 import { canvas, seq, colors, random, glow, round, max, min, abs, sin, sqrt, PI } from './pixel.mjs'
 import { sky } from './sky.mjs'
-export function paint(s, view = focus(s)) {
-  const p = canvas()
-  const { line: l, dot, oval: o, rect: r, poly, layer } = p
-  const e = s.events
+export function weatherFor(s, view) {
   const cycle = season(s.day)
   const whale = s.sea.whale > 0 && !view
   const frost = cycle === 3 && !s.aurora
   const phase = (s.day % 29.53) / 29.53
   const night =
-      (view ? view.water === 0 || view.type === 2 || view.type === 3 : s.dry >= 90) || whale || frost,
-    dry = (view?.water ?? s.water) < 12,
-    magic = s.aurora > 0
-  const weather = { night, dry, magic, today: s.today, whale, phase, frost, cycle, terrain: view?.gene }
+    (view ? view.water === 0 || view.type === 2 || view.type === 3 : s.dry >= 90) || whale || frost
+  const dry = (view?.water ?? s.water) < 12
+  const magic = s.aurora > 0
+  return { night, dry, magic, today: s.today, whale, phase, frost, cycle, terrain: view?.gene }
+}
+export function paint(s, view = focus(s), bounds) {
+  const p = canvas(bounds)
+  const { line: l, dot, oval: o, rect: r, poly, layer } = p
+  const e = s.events
+  const weather = weatherFor(s, view)
+  const { night, dry, magic, whale, frost } = weather
   const age = min(1, s.wood * 0.0043 + sqrt(s.day) * 0.0076)
   const main = 62 + round(72 * age)
   const x = 235,
     y = 168
-  let out = sky(p, weather)
+  let out = sky(p, weather, bounds)
   let detail = ''
   const grass = colors(
     whale
@@ -188,7 +192,7 @@ export function paint(s, view = focus(s)) {
   const homes = village(p, s, night, grass, shrub)
   if (view) {
     const scenery = frontier(p, view, weather, { island, fall, shrub, meadow, homes, bridge, stone })
-    return frame(out + scenery + detail + particles(s, night, magic, age))
+    return frame(out + scenery + detail + particles(s, night, magic, age), bounds)
   }
   if (e.spring) {
     island(352, 104, 16, 5, 16)
@@ -291,14 +295,21 @@ export function paint(s, view = focus(s)) {
     }
     out += layer()
   }
-  out += '<rect y="233" width="480" height="38" fill="url(#mist)" opacity=".65"/>'
+  if (bounds) {
+    out += `<rect x="${bounds.left}" y="233" width="${bounds.width}" height="${bounds.top + bounds.height - 233}" fill="url(#mist)" opacity=".48"/>`
+  } else out += '<rect y="233" width="480" height="38" fill="url(#mist)" opacity=".65"/>'
   if (!night && !s.today) {
     out +=
       '<path d="M347 61L231 170 296 163 387 57Z M376 71L314 167 334 166 390 60Z" fill="#fff1ab" opacity=".072"/>'
     out += glow(376, 58, 100, 'light', 0.28)
   }
-  return frame(out)
+  return frame(out, bounds)
 }
-function frame(out) {
-  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 270">' + out + animation + '</svg>'
+function frame(out, bounds) {
+  const box = bounds
+    ? [bounds.left, bounds.top, bounds.width, bounds.height].join(' ')
+    : '0 0 480 270'
+  return (
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + box + '">' + out + animation + '</svg>'
+  )
 }
