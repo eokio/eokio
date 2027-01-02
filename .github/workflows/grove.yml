@@ -1,0 +1,34 @@
+name: Grow the island
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '19 1 * * *'
+
+concurrency:
+  group: grove
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    if: github.repository == 'eokio/eokio'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: node --test grove/test.mjs
+      - run: node grove/daily.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: |
+          git add -- grove/world.json grove/grove.svg
+          git diff --cached --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'docs: grow the island'
+          git push origin HEAD:main
