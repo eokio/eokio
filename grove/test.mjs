@@ -9,7 +9,7 @@ import { constellation, comet } from './celestial.mjs'
 import { canvas } from './pixel.mjs'
 import { paint } from './paint.mjs'
 import { statue } from './keeper.mjs'
-import { describe, signature } from './signature.mjs'
+import { describe } from './signature.mjs'
 
 const get = (name) => readFileSync(new URL(name, import.meta.url), 'utf8')
 const saved = JSON.parse(get('world.json'))
@@ -45,21 +45,15 @@ test('the Keeper ages on Home Island and the crystal only lights up on active da
   }
 })
 
-test('the profile shows the total on every island and dates gains to the saved UTC day', () => {
-  const quiet = paint(states[1243])
-  assert.match(quiet, /697<\/tspan> commits/)
-  assert.match(quiet, /id="engraving" aria-label="697 commits"/)
-  assert.doesNotMatch(quiet, />\+0| · Jan 1/)
-  const active = states[978]
-  for (const view of [null, ...active.sea.islands]) {
-    const art = paint(active, view)
-    assert.match(art, /480<\/tspan> commits/)
-    assert.match(art, /\+82 · Apr 11/)
-    assert.equal(art.match(/Explore Grove/g).length, 1)
-    assert.equal(art.includes('id="engraving"'), !view)
+test('the profile displays counts only on the Keeper pedestal', () => {
+  for (const s of [states[978], states[1243]]) {
+    for (const view of [null, ...s.sea.islands]) {
+      const art = paint(s, view)
+      assert.doesNotMatch(art, /<text|id="signature"|Explore Grove/)
+      assert.equal(art.includes('id="engraving"'), !view)
+      if (!view) assert.ok(art.includes(`id="engraving" aria-label="${s.commits} commits"`))
+    }
   }
-  assert.match(signature({ ...active, commits: 1, today: 1 }, false), /1<\/tspan> commit</)
-  assert.match(signature({ ...active, commits: 12345678 }, true), /12,345,678/)
 })
 
 test('the daily image description tracks the picture without rewriting other content', () => {

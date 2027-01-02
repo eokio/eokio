@@ -6,7 +6,6 @@ import { village } from './village.mjs'
 import { tree } from './tree.mjs'
 import { canvas, seq, colors, random, glow, group, round, max, min, abs, sin, sqrt, PI } from './pixel.mjs'
 import { perch, statue } from './keeper.mjs'
-import { signature } from './signature.mjs'
 import { sky } from './sky.mjs'
 export function weatherFor(s, view) {
   const cycle = season(s.day)
@@ -205,7 +204,7 @@ export function paint(s, view = focus(s), bounds) {
   const homes = village(p, s, night, grass, shrub)
   if (view) {
     const scenery = frontier(p, view, weather, { island, fall, shrub, meadow, homes, bridge, stone })
-    return frame(out + scenery + detail + particles(s, night, magic, age), bounds, s, night)
+    return frame(out + scenery + detail + particles(s, night, magic, age), bounds)
   }
   if (e.spring) {
     island(352, 104, 16, 5, 16)
@@ -321,10 +320,9 @@ export function paint(s, view = focus(s), bounds) {
       '<path d="M347 61L231 170 296 163 387 57Z M376 71L314 167 334 166 390 60Z" fill="#fff1ab" opacity=".072"/>'
     out += glow(376, 58, 100, 'light', 0.28)
   }
-  return frame(out, bounds, s, night)
+  return frame(out, bounds)
 }
-function frame(out, bounds, s, night) {
-  if (!bounds) out += signature(s, night)
+function frame(out, bounds) {
   const box = bounds
     ? [bounds.left, bounds.top, bounds.width, bounds.height].join(' ')
     : '0 0 480 270'
