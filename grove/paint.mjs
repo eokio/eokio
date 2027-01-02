@@ -1,3 +1,4 @@
+import { energy } from './celestial.mjs'
 import { frontier } from './frontier.mjs'
 import { season, focus } from './sea.mjs'
 import { lanterns, rabbits, particles, animation } from './creatures.mjs'
@@ -15,7 +16,8 @@ export function weatherFor(s, view) {
     (view ? view.water === 0 || view.type === 2 || view.type === 3 : s.dry >= 90) || whale || frost
   const dry = (view?.water ?? s.water) < 12
   const magic = s.aurora > 0
-  return { night, dry, magic, today: s.today, whale, phase, frost, cycle, terrain: view?.gene }
+  const stars = s.sea.lost + s.sea.joined
+  return { night, dry, magic, today: s.today, whale, phase, frost, cycle, terrain: view?.gene, stars }
 }
 export function paint(s, view = focus(s), bounds) {
   const p = canvas(bounds)
@@ -164,6 +166,15 @@ export function paint(s, view = focus(s), bounds) {
       if (k % 3 === 0) r(a + k, b + 5 + q(6), 1, q(22) + 4, water[1])
     }
     for (let i = 0; i < w; i++) o(a + q(w + 3) - 1, b + q(5) - 2, q(3) + 1, q(2) + 1, water[3])
+    if (s.today) {
+      const power = energy(s.today)
+      const shine = seq(round(1 + w * power * 0.4), (i) => {
+        const u = a + round((i * 13 + 1) % w)
+        return 'M' + u + ' ' + b + 'v' + round(height * (0.35 + (i % 5) * 0.08))
+      })
+      detail += group(a + w / 2, b, glow(0, 0, w * (0.7 + power), 'aqua', 0.22 + power / 2))
+      detail += '<path stroke="#deffff" opacity="' + power + '" d="' + shine + '"/>'
+    }
     detail += seq(
       round(w * 0.75),
       (i) =>
@@ -247,6 +258,11 @@ export function paint(s, view = focus(s), bounds) {
         r(v, b - 1, 2, 1, stone[4])
       }
     }
+  }
+  if (s.water && s.today) {
+    const power = energy(s.today)
+    detail += '<g class="keeper-light"><path d="M219 169Q281 174 234 194" fill="none" stroke="#d4ffff" stroke-width="' +
+      (1 + 3 * power) + '" opacity=".88"/>' + glow(243, 179, 22, 'aqua', power) + '</g>'
   }
   if (s.water) {
     const w = round(4 + sqrt(s.water) * 2.8)

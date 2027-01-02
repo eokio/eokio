@@ -28,6 +28,8 @@ test('each day and island matches the simulation and survives a link round trip'
     assert.deepEqual(s.sea.islands, original.sea.islands)
     assert.equal(s.sea.whale, original.sea.whale)
     assert.equal(s.sea.ancestry, original.sea.ancestry)
+    assert.equal(s.sea.lost, original.sea.lost)
+    assert.equal(s.sea.joined, original.sea.joined)
     assert.deepEqual(s.years, original.years.slice(-10))
     assert.deepEqual(focus(s), focus(original))
     for (const id of [0, ...s.sea.islands.map((a) => a.id)]) {
@@ -59,6 +61,16 @@ test('Keeper memories combine records and carvings on the same day', () => {
   assert.match(moments(254)[0], /cracked/)
   assert.match(moments(264)[0], /flower/)
   assert.deepEqual(moments(978), ['New daily record · 82 commits', 'A new carving · 400 commits'])
+})
+
+test('each island enters the sky on the day after its final visit', () => {
+  const stars = book.memories.flatMap(({ day, moments }) =>
+    moments.filter((m) => m.startsWith('A star rose')).map(() => day),
+  )
+  const departures = book.isles.filter((a) => a.until).map((a) => a.until + 1)
+  assert.deepEqual(stars, departures.sort((a, b) => b - a))
+  assert.doesNotMatch(paint(frame(book, stars.at(-1) - 1), null), /id="constellation"/)
+  assert.match(paint(frame(book, stars.at(-1)), null), /id="constellation"/)
 })
 
 test('the landing artwork matches the profile and malformed dates stay in the archive', () => {

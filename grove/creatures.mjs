@@ -36,11 +36,11 @@ export function lanterns(s, left, night) {
 }
 export function rabbits(s, magic, main) {
   const positions = [
-    [193, 179],
+    [186, 174],
     [280, 171],
     [172, 174],
     [305, 184],
-    [182, 190],
+    [180, 190],
     [294, 166],
     [s.events.mill ? 403 : 312, s.events.mill ? 149 : 165],
     [161, 182],
@@ -51,22 +51,25 @@ export function rabbits(s, magic, main) {
   return seq(s.rabbits, (i) => {
     const [u, y] = positions[i]
     const x = u < 350 && u > 300 ? Math.min(u, 235 + main - 23) : u
-    const asleep = i >= s.awake
     const fur = magic ? '#88fff4' : i < s.revivals ? '#ffc166' : '#fff9e5'
-    const flipped = i % 3 === 1 || i === 6
-    const shape = asleep
-      ? 'M-6 -1v-4h2v-2h5v-2h5v2H4v1h2v5z'
-      : 'M-5 -2v-4h1v-2h2v-5h2v4h2v-5h2v6h1v6H4v1h-8v-1z'
-    const eyes = asleep ? 'M1 -4h3' : 'M-1 -6v2m4 -2v2'
-    const inner = asleep ? 'M2 -8h2' : 'M-1 -13v3m4 -3v3'
-    const body = `<g transform="scale(${flipped ? -1 : 1} 1)"><path d="M-6 -5h3v3h-3z${shape}" fill="${fur}" stroke="#412741"/><path d="${eyes}" stroke="#352338"/><path d="${inner}M-2 -4h-1" stroke="#ff9588"/></g>`
-    return group(
-      x,
-      y,
-      '<ellipse cx="-1" rx="8" ry="2" fill="#262437" opacity=".42"/>' +
-        (asleep ? body : '<g class="hop" style="animation-delay:-' + i * 1.79 + 's">' + body + '</g>'),
-    )
+    return rabbit(x, y, i, i >= s.awake, fur)
   })
+}
+
+export function rabbit(x, y, i, asleep, fur) {
+  const flipped = i % 3 === 1 || i === 6
+  const shape = asleep
+    ? 'M-6 -1v-4h2v-2h5v-2h5v2H4v1h2v5z'
+    : 'M-5 -2v-4h1v-2h2v-5h2v4h2v-5h2v6h1v6H4v1h-8v-1z'
+  const eyes = asleep ? 'M1 -4h3' : 'M-1 -6v2m4 -2v2'
+  const inner = asleep ? 'M2 -8h2' : 'M-1 -13v3m4 -3v3'
+  const body = `<g transform="scale(${flipped ? -1 : 1} 1)"><path d="M-6 -5h3v3h-3z${shape}" fill="${fur}" stroke="#412741"/><path d="${eyes}" stroke="#352338"/><path d="${inner}M-2 -4h-1" stroke="#ff9588"/></g>`
+  return group(
+    x,
+    y,
+    '<ellipse cx="-1" rx="8" ry="2" fill="#262437" opacity=".42"/>' +
+      (asleep ? body : '<g class="hop" style="animation-delay:-' + i * 1.79 + 's">' + body + '</g>'),
+  )
 }
 
 export function particles(s, night, magic, age) {

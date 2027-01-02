@@ -21,16 +21,18 @@ export function record(save) {
   const { counts, state } = restore(save, lastDay())
   const days = [null]
   const activeDays = [0]
-  const weeks = [[0, []]]
+  const weeks = [[0, [], 0, 0]]
   const isles = [{ born: 1 }]
   const stories = []
   const memories = []
   let peak = 0
   let s = seed()
   for (let day = 1; day <= state.day; day++) {
+    const moments = []
     const prev = s
     const note = (title, id = 0, visit = day) => stories.push({ day, title, id, visit })
     s = next(s, counts[dateOf(day)] ?? 0, 0, (id, into) => {
+      moments.push(`A star rose for ${name(id)}`)
       Object.assign(isles[id], { until: day - 1, into })
       note(
         into ? `${name(id)} joined ${name(into)}` : `${name(id)} slipped below the clouds`,
@@ -39,10 +41,9 @@ export function record(save) {
       )
     })
     activeDays.push(activeDays.at(-1) + Number(s.today > 0))
-    const moments = []
     if (day === 1) moments.push('The Keeper took its place by the stream')
-    if (s.dry === 90) moments.push('A long drought cracked the stone')
-    if (s.revivals > prev.revivals) moments.push('Rain returned and a flower opened')
+    if (s.dry === 90) moments.push('Ninety dry days cracked the stone')
+    if (s.revivals > prev.revivals) moments.push(`A flower opened after ${prev.dry} dry days`)
     if (s.commits && !prev.commits) moments.push('The crystal shone for the first time')
     else if (s.today > peak) moments.push(`New daily record · ${s.today} commits`)
     peak = Math.max(peak, s.today)
@@ -56,7 +57,7 @@ export function record(save) {
       note(`Year ${s.years.length} ended with ${s.years.at(-1)} commits`)
     if (s.sea.whale > prev.sea.whale) note('A sky whale crossed the grove')
     if (day % 7 === 0) {
-      weeks.push([s.sea.ancestry, s.sea.islands])
+      weeks.push([s.sea.ancestry, s.sea.islands, s.sea.lost, s.sea.joined])
       for (const a of s.sea.islands) {
         if (day !== a.born) continue
         isles[a.id] = { born: day }

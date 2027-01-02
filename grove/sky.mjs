@@ -1,7 +1,8 @@
+import { comet, constellation } from './celestial.mjs'
 import { migration, arc, lights } from './passage.mjs'
-import { W, colors, random, seq, round, floor, sqrt, sin, max, abs, glow, gradient } from './pixel.mjs'
+import { W, colors, random, seq, round, floor, sqrt, sin, max, abs, glow, gradient, group } from './pixel.mjs'
 
-export function sky(p, { night, magic, dry, today, whale, phase, frost, terrain }, bounds) {
+export function sky(p, { night, magic, dry, today, whale, phase, frost, terrain, stars }, bounds) {
   const { rect: r, dot, oval: o, layer } = p
   const rand = random(terrain === undefined ? 81 : 1 + (terrain % 2147483646))
   const air = colors(
@@ -100,6 +101,9 @@ export function sky(p, { night, magic, dry, today, whale, phase, frost, terrain 
     o(x, y, 21, 21, 'ffffed')
   }
   out += layer() + glow(x, y, 58, 'light', night ? 0.22 : 0.42)
+  const skyY = round(lift * 0.84)
+  out += group(portrait ? 201 : 118, 9 - skyY, constellation(stars, night))
+  out += group(portrait ? 221 : 333, (portrait ? 84 : 30) - skyY, comet(today))
   function bank(cx, base, w, h, depth) {
     const lumps = []
     for (let i = 0; i < 30; i++) {
@@ -218,7 +222,7 @@ export function sky(p, { night, magic, dry, today, whale, phase, frost, terrain 
     out += layer()
   }
   const birds = seq(6, (i) => {
-    const u = [87, 100, 111, 122, 335, 346][i],
+    const u = [87, 100, 111, 122, 324, 312][i],
       v = [53, 43, 48, 38, 29, 25][i]
     return `<path transform="translate(${u} ${v})" d="M-5 -2l3 0 2 2 2 -3h3l-3 1 -2 4 -2 -2z" fill="#${night ? 'ffdaae' : '414470'}"/>`
   })

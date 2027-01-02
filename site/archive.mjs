@@ -18,7 +18,7 @@ export function name(id) {
 export function frame(book, day) {
   const [today, water, wood, leaves, fruit, rabbits, awake, dry, revivals, year, whale, commits] =
     book.days[day]
-  const [ancestry, islands] = book.weeks[Math.floor(day / 7)]
+  const [ancestry, islands, lost, joined] = book.weeks[Math.floor(day / 7)]
   const events = Object.fromEntries(Object.entries(book.events).filter(([, d]) => d <= day))
   const years = book.years.slice(Math.max(0, year - 10), year)
   return {
@@ -36,7 +36,7 @@ export function frame(book, day) {
     events,
     years,
     aurora: 0,
-    sea: { ancestry, islands, whale },
+    sea: { ancestry, islands, whale, lost, joined },
   }
 }
 

@@ -1,5 +1,5 @@
 import { random, round, colors, group, glow, min, max, sin } from './pixel.mjs'
-import { rabbits } from './creatures.mjs'
+import { rabbit } from './creatures.mjs'
 
 const woods = [
   '402145 91314e d73b60 f66577 ffab92 ffe3aa',
@@ -243,11 +243,7 @@ export function frontier(p, a, weather, tools) {
       dir * 14 * Math.floor(i / 2) +
       (a.type === 3 ? 0 : center - cx) * 0.63
     const v = y + [9, 18, 15, 7, 3, 13, 10][i]
-    spark += group(
-      round(u) - 193,
-      v - 179,
-      rabbits({ rabbits: 1, awake: Number(a.life > 20), revivals: i % 2, events: {} }, false, 134),
-    )
+    spark += rabbit(round(u), v, i, a.life <= 20, i % 2 ? '#ffc166' : '#fff9e5')
   }
   out += layer() + spark + homes.lights()
   return out

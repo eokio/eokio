@@ -5,6 +5,7 @@ import { activity } from './activity.mjs'
 import { dateOf, dayOf } from './calendar.mjs'
 import { replay, resume, next, seed, rebuild } from './life.mjs'
 import { pack, restore } from './snapshot.mjs'
+import { constellation, comet } from './celestial.mjs'
 import { canvas } from './pixel.mjs'
 import { paint } from './paint.mjs'
 import { statue } from './keeper.mjs'
@@ -207,4 +208,19 @@ test('pixel runs join only across identical spans and layers clear their own ink
   p.oval(-4, -2, 1, 0, 'ffffff')
   assert.match(p.layer(), /M-3 -2h1v1H-3Z/)
   assert.doesNotMatch(p.layer(), /<path/)
+})
+
+test('comets track activity on every island and old stars gather in groups of seven', () => {
+  const s = states[978]
+  for (const isle of [null, ...s.sea.islands]) {
+    assert.match(paint(s, isle), /id="comet"/)
+    assert.doesNotMatch(paint({ ...s, today: 0 }, isle), /id="comet"/)
+  }
+  assert.notEqual(comet(1), comet(82))
+  const stars = (n) => (constellation(n, true).match(/<circle/g) ?? []).length
+  assert.equal(stars(0), 0)
+  assert.equal(stars(6), 6)
+  assert.equal(stars(7), 1)
+  assert.equal(stars(7 ** 5 + 2), 3)
+  assert.notEqual(constellation(7, true), constellation(49, true))
 })

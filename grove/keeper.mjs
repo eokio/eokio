@@ -1,4 +1,5 @@
-import { canvas, glow, group, gradient, min, round, seq } from './pixel.mjs'
+import { energy } from './celestial.mjs'
+import { canvas, glow, group, gradient, round, seq } from './pixel.mjs'
 
 export const perch = { x: 211, y: 181, height: 40 }
 
@@ -39,6 +40,23 @@ const carving = [
   ' #554443322222222244332#',
   '  #####################',
 ]
+
+function shrine(s) {
+  const power = energy(s.today)
+  const ring = s.today ? '#9bfffb' : '#ffce78'
+  const arch = 'M-17-4V-23a17 17 0 0 1 34 0V-4'
+  return `<g fill="none">
+    <path fill="#181c43" opacity=".78" d="${arch}Z"/>
+    <path stroke="#32213d" stroke-width="4" d="${arch}"/>
+    <path stroke="${ring}" stroke-width="1.5" d="${arch}"/>
+    <path stroke="#fffad3" stroke-width="3" stroke-dasharray="1 6" d="${arch}"/>
+    <path fill="#4c4876" stroke="#28203e" d="M-20-2v-5h6v5zM14-2v-5h6v5z"/>
+    <path fill="${ring}" d="M-20-7h6v1h-6zM14-7h6v1h-6z"/>
+    ${glow(0, -25, 23, s.today ? 'prism' : 'fire', 0.25 + power / 2)}
+    <g class="hover"><path fill="${ring}" stroke="#3c2c54" d="M0-47 4-41 0-35-4-41Z"/>
+    <path fill="#fffde6" d="M0-45 2-41 0-38-2-41Z"/></g>
+  </g>`
+}
 
 export function statue(s, night) {
   const p = canvas({ left: -18, top: -43, width: 36, height: 47 })
@@ -118,7 +136,7 @@ export function statue(s, night) {
     rect(x - 1, y - 1, 2, 2, 'fff198')
     dot(x + 1, y - 2, 'ffd3c7')
   }
-  const strength = min(1, Math.log2(1 + s.today) / 6)
+  const strength = Math.sqrt(energy(s.today))
   const gem = s.today
     ? ['00618b', '00d9eb', '8cffff', 'fffed3']
     : ['24345e', '3579a1', '69cada', 'c6fbf4']
@@ -146,6 +164,7 @@ export function statue(s, night) {
     gradient('prism', ['ffffff', '46fff5.68', '29dbff0'], true) +
     '</defs>' +
     shadow +
+    shrine(s) +
     layer() +
     flare +
     '</g>'

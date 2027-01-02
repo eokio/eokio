@@ -16,14 +16,15 @@ export function position(width, height, bounds) {
   return {
     x: (perch.x - bounds.left) * scale,
     y: height / 2 + (perch.y - perch.height / 2 - bounds.top - bounds.height / 2) * scale,
-    width: Math.max(48, 31 * scale),
-    height: Math.max(48, (perch.height + 5) * scale),
+    width: Math.max(48, 41 * scale),
+    height: Math.max(48, (perch.height + 13) * scale),
   }
 }
 
 function inscription(s) {
   if (s.dry >= 90) return 'Ninety days without water left a crack in the stone.'
-  if (s.today) return 'The crystal shines brighter with every commit.'
+  if (s.today) return 'Each commit lengthens the comet’s trail.'
+  if (s.sea.lost + s.sea.joined) return 'Each vanished island leaves a star in the sky.'
   if (s.revivals) return 'Each flower remembers the end of a drought.'
   if (s.commits >= 100) return 'Every hundred commits leave a mark in the stone.'
   if (s.commits) return 'The crystal rests until the next rain.'
@@ -36,7 +37,8 @@ export function panel(book, day, stamp) {
   const { today, year, annual, commits, active } = totals(book, day)
   const metric = (label, n) => `<div><dt>${label}</dt><dd>${number.format(n)}</dd></div>`
   return `<div class="lore"><div class="shrine">
-    <svg class="portrait sprite" aria-hidden="true" viewBox="-48 -49 96 57">
+    <svg class="portrait sprite" aria-hidden="true" viewBox="-48 -53 96 61">
+    <defs><radialGradient id="fire"><stop stop-color="#fff999"/><stop offset="1" stop-color="#ff7d26" stop-opacity="0"/></radialGradient></defs>
     <g fill="#ffe5ad"><path d="M-30-33v6m-2-3h5M28-37v5m-2-3h4M22-14v4m-2-2h4M-22-18v3m-1-2h3" stroke="#ffe5ad" stroke-width=".8"/>
     <path d="M-24-41h1v1h-1zM-39-18h1v1h-1zM-20-26h1v1h-1zM18-30h1v1h-1zM36-19h1v1h-1zM-14-38h1v1h-1zM22-44h1v1h-1z"/></g>
     <ellipse cy="2" rx="26" ry="3" fill="#24203e" opacity=".55"/>
