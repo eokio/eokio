@@ -26,7 +26,7 @@ export function seed() {
 }
 const leapDays = (year) => Math.floor(year / 4) - Math.floor(year / 100) + Math.floor(year / 400)
 const anniversary = (years) => 1 + years * 365 + leapDays(2023 + years) - leapDays(2023)
-export function next(prev, commits, tokens = 0) {
+export function next(prev, commits, tokens = 0, onDeparture) {
   const s = { ...prev, day: prev.day + 1, events: { ...prev.events } }
   const mark = (key) => (s.events[key] ??= s.day)
   if (s.day === anniversary(s.years.length + 1)) {
@@ -67,7 +67,7 @@ export function next(prev, commits, tokens = 0) {
   if (s.events.west && s.commits >= 240 && s.day >= 300) mark('mill')
   if (s.events.mill && s.commits >= 500 && s.day >= 730) mark('spring')
   if (s.events.spring && s.commits >= 1000 && s.day >= 1460) mark('observatory')
-  s.sea = tide(prev.sea, s)
+  s.sea = tide(prev.sea, s, onDeparture)
   return s
 }
 

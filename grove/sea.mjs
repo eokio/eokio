@@ -65,7 +65,7 @@ function weather(a, s, wind) {
   else if (age > 735 || a.life < 8) a.mass -= 1 + Number(a.life === 0)
 }
 
-export function tide(previous, s) {
+export function tide(previous, s, onDeparture) {
   const wind = (Math.imul(previous.wind, 1664525) + 1013904223 + s.today) >>> 0
   const sea = { ...previous, wind, whale: Math.max(0, previous.whale - 1) }
   sea.silt += 1 + Math.min(12, s.today) + Number(s.fruit > 8) + Number(s.water > 75)
@@ -80,6 +80,7 @@ export function tide(previous, s) {
     }
     if (b.mass <= 0) {
       sea.lost++
+      onDeparture?.(a.id, null)
       sea.ancestry = (Math.imul(sea.ancestry, 31) + b.gene + b.scar + b.born) >>> 0
       sea.silt += 17
       continue
@@ -98,6 +99,7 @@ export function tide(previous, s) {
         sea.ruins++
       }
       sea.joined++
+      onDeparture?.(a.id, ahead.id)
     } else active.push(b)
   }
   sea.islands = active

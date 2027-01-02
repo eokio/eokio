@@ -1,0 +1,75 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { dateOf } from '../grove/calendar.mjs'
+import { replay, next, seed } from '../grove/life.mjs'
+import { focus } from '../grove/sea.mjs'
+import { paint } from '../grove/paint.mjs'
+import { record } from './record.mjs'
+import { frame, locate, link } from './archive.mjs'
+
+const save = JSON.parse(readFileSync(new URL('../grove/world.json', import.meta.url)))
+const book = record(save)
+const end = save.state.day
+const states = replay(save.counts, end)
+
+test('each day and island matches the simulation and survives a link round trip', () => {
+  assert.equal(book.days.length, end + 1)
+  for (let d = 1; d <= end; d++) {
+    const s = frame(book, d)
+    const original = states[d]
+    for (const field of Object.keys(s)) {
+      if (field !== 'sea' && field !== 'years') assert.deepEqual(s[field], original[field])
+    }
+    assert.deepEqual(s.sea.islands, original.sea.islands)
+    assert.equal(s.sea.whale, original.sea.whale)
+    assert.equal(s.sea.ancestry, original.sea.ancestry)
+    assert.deepEqual(s.years, original.years.slice(-10))
+    assert.deepEqual(focus(s), focus(original))
+    for (const id of [0, ...s.sea.islands.map((a) => a.id)]) {
+      assert.deepEqual(locate(book, link(d, id)), { day: d, id })
+    }
+  }
+})
+
+test('the landing artwork matches the profile and malformed dates stay in the archive', () => {
+  assert.deepEqual(locate(book, ''), { day: end, id: focus(save.state)?.id ?? 0 })
+  assert.equal(
+    paint(frame(book, end)),
+    readFileSync(new URL('../grove/grove.svg', import.meta.url), 'utf8').trim(),
+  )
+  for (const date of ['bad', '2024-02-31', '2018-02-01', dateOf(end + 1)]) {
+    assert.deepEqual(locate(book, '?date=' + date + '&island=bad'), { day: end, id: 0 })
+  }
+  assert.deepEqual(locate(book, link(1, 1)), { day: 1, id: 0 })
+  assert.throws(() => record({ ...save, checksum: 'wrong' }), /Damaged/)
+})
+
+test('chronicles and the last known positions of vanished islands are visitable', () => {
+  for (const a of book.stories) {
+    assert.ok(a.title)
+    assert.ok(a.visit <= a.day && a.day <= end)
+    assert.deepEqual(locate(book, link(a.visit, a.id)), { day: a.visit, id: a.id })
+  }
+  const gone = book.isles.filter((a) => a.until)
+  assert.equal(gone.length, save.state.sea.joined + save.state.sea.lost)
+  for (const a of gone) {
+    const id = book.isles.indexOf(a)
+    const after = states[a.until + 1].sea.islands
+    assert.ok(states[a.until].sea.islands.some((i) => i.id === id))
+    assert.ok(!after.some((i) => i.id === id))
+    if (a.into) assert.ok(after.some((i) => i.id === a.into))
+    assert.deepEqual(locate(book, link(end, id)), { day: a.until, id })
+  }
+})
+
+test('island records include both erosion and collisions without changing the physics', () => {
+  const events = []
+  let s = seed()
+  for (let i = 0; i < 36525; i++) {
+    s = next(s, 0, 0, (id, target) => events.push({ id, target }))
+  }
+  assert.ok(s.sea.lost && s.sea.joined)
+  assert.equal(events.filter((e) => e.target === null).length, s.sea.lost)
+  assert.equal(events.filter((e) => e.target).length, s.sea.joined)
+})
