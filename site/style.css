@@ -71,8 +71,7 @@ label:active {
   transform: scale(0.92);
   transition-duration: 65ms;
 }
-:focus-visible,
-label:focus-within {
+:focus-visible {
   outline: 3px solid white;
   outline-offset: 2px;
   box-shadow: 0 0 0 6px #302856;
@@ -262,6 +261,10 @@ nav {
   justify-self: end;
   text-align: right;
 }
+label:has(:focus-visible) {
+  outline: 2px solid white;
+  outline-offset: 0;
+}
 label {
   position: relative;
   min-height: 26px;
@@ -351,7 +354,7 @@ option {
   position: relative;
   margin-left: auto;
   gap: 5px;
-  min-height: 0;
+  min-height: 26px;
   font-size: 13px;
 }
 #zoom:disabled svg,
@@ -359,14 +362,29 @@ option {
   display: none;
 }
 #zoom svg {
-  width: 14px;
-  height: 14px;
+  width: 17px;
+  height: 17px;
 }
 #zoom:hover,
 #zoom[data-reset='true'],
 .zoomed #density {
   color: #97f6ff;
   stroke: #97f6ff;
+}
+#extent {
+  display: none;
+}
+.zoomed #extent {
+  display: flex;
+  position: absolute;
+  inset: calc(50% + 8px) 8px auto;
+  justify-content: space-between;
+  font-size: 11px;
+  line-height: 1;
+  color: var(--quiet);
+}
+.controls:has(.zoomed) {
+  padding-bottom: 10px;
 }
 .zoomed .rail {
   background: linear-gradient(to right, #97f6ff var(--pos), #fff5 var(--pos));
@@ -677,6 +695,12 @@ h2 {
     padding: 14px 18px 12px;
     border-radius: 32px;
   }
+  .controls:has(.zoomed) {
+    padding-bottom: 12px;
+  }
+  #track.zoomed {
+    margin-bottom: 9px;
+  }
   #track {
     height: 36px;
   }
@@ -771,6 +795,12 @@ h2 {
   #play {
     min-width: 42px;
     min-height: 42px;
+  }
+  #zoom {
+    min-height: 22px;
+  }
+  #track.zoomed {
+    margin-bottom: 0;
   }
   #tip {
     bottom: calc(100% + 56px);

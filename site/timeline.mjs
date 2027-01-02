@@ -23,6 +23,7 @@ export function timeline(book, stamp, pause) {
   const tip = document.getElementById('tip')
   const zoom = document.getElementById('zoom')
   const bars = document.getElementById('density')
+  const extent = document.getElementById('extent')
   const end = book.days.length - 1
   let span = end
   let range = windowAt(end, end, span)
@@ -45,6 +46,11 @@ export function timeline(book, stamp, pause) {
     zoom.title = reset ? 'Show full timeline' : 'Zoom in around this day'
     zoom.setAttribute('aria-label', zoom.title)
     track.classList.toggle('zoomed', !full)
+    if (!full) {
+      extent.firstElementChild.textContent = stamp(range.first)
+      extent.lastElementChild.textContent = stamp(range.last)
+      day.setAttribute('aria-description', stamp(range.first) + ' to ' + stamp(range.last))
+    } else day.removeAttribute('aria-description')
   }
   function move(d) {
     if (d < range.first || d > range.last) {
@@ -76,7 +82,7 @@ export function timeline(book, stamp, pause) {
     tip.style.left = 'clamp(98px, ' + (8 + width * fraction(d)) + 'px, 100% - 98px)'
   }
   day.onpointermove = (e) => {
-    if (e.pointerType === 'touch') return
+    if (e.pointerType === 'touch' || (!e.buttons && span !== end)) return
     const { left, width } = bars.getBoundingClientRect()
     const p = Math.max(0, Math.min(1, (e.clientX - left) / width))
     const d = e.buttons ? day.valueAsNumber : Math.round(p * (range.last - range.first)) + range.first
