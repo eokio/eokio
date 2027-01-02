@@ -1,7 +1,8 @@
 import { dateOf, dayOf } from '../grove/calendar.mjs'
-import { paint } from '../grove/paint.mjs'
+import { paint, weatherFor } from '../grove/paint.mjs'
 import { habitats, seasons, season, focus } from '../grove/sea.mjs'
 import { frame, locate, name, link } from './archive.mjs'
+import { viewport } from './viewport.mjs'
 import { sprite } from './sprite.mjs'
 
 const $ = (id) => document.getElementById(id)
@@ -22,11 +23,6 @@ $('logo').innerHTML = sprite(0)
 $('date').min = dateOf(1)
 $('date').max = dateOf(end)
 $('day').max = end
-for (let i = 0; i < Math.min(190, innerWidth / 6); i++) {
-  const star = document.createElement('i')
-  star.style.cssText = `left:${Math.random() * 100}%;top:${Math.random() * 100}%;opacity:${Math.random() * 0.4 + 0.08};color:${i % 3 ? '#8b9edc' : '#ffda98'}`
-  $('sky').append(star)
-}
 const marks = []
 let lastMark = 0
 for (const day of Object.values(book.events)) {
@@ -50,6 +46,8 @@ function transport(active) {
     .setAttribute('d', playing ? 'M7 5h3v14H7Zm7 0h3v14h-3Z' : 'M7 4v16l13-8Z')
 }
 
+const art = $('art')
+let lastWidth, lastHeight
 let addressTimer
 function updateAddress(day, id) {
   if (location.protocol === 'file:') return
@@ -66,7 +64,10 @@ function show(day, id, update = true) {
   const view = { day, id }
   pending = view
   const img = new Image()
-  let svg = paint(state, isle)
+  const width = art.clientWidth
+  const height = art.clientHeight
+  const bounds = viewport(width, height)
+  let svg = paint(state, isle, bounds)
   if (reduced.matches || playing)
     svg = svg.replace('</style>', '*{animation:none!important}</style>')
   const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }))
@@ -80,8 +81,19 @@ function show(day, id, update = true) {
   img.onload = () => {
     URL.revokeObjectURL(url)
     if (view !== pending) return
+    if (width !== art.clientWidth || height !== art.clientHeight) {
+      show(day, id, update)
+      return
+    }
+    const center =
+      width !== lastWidth || height !== lastHeight || id !== current?.id || day === 1 || day === end
     current = view
-    $('art').replaceChildren(img)
+    lastWidth = width
+    lastHeight = height
+    document.body.classList.toggle('daylight', !weatherFor(state, isle).night)
+    art.replaceChildren(img)
+    art.setAttribute('aria-label', img.alt + '. Toggle controls')
+    if (center) art.scrollLeft = (art.scrollWidth - art.clientWidth) / 2
     $('name').textContent = name(id)
     $('season').textContent = seasons[season(day)] + ' season'
     $('rain').textContent = `${state.today} commit${state.today === 1 ? '' : 's'}`
@@ -174,7 +186,8 @@ document.addEventListener('visibilitychange', () => {
 })
 function expand() {
   const open = $('scene').classList.toggle('expanded')
-  const label = open ? 'Exit expanded view' : 'Expand artwork'
+  if (open) art.focus({ preventScroll: true })
+  const label = open ? 'Show controls' : 'Hide controls'
   $('expand').ariaLabel = label
   $('expand').title = label
   $('expand')
@@ -186,10 +199,32 @@ function expand() {
   for (const el of document.querySelectorAll('header,.controls')) el.inert = open
 }
 $('expand').onclick = expand
+art.onclick = expand
+art.onkeydown = (e) => {
+  if (e.key === 'Enter' || e.code === 'Space') {
+    e.preventDefault()
+    expand()
+  }
+}
+let resizing
+new ResizeObserver(() => {
+  clearTimeout(resizing)
+  if (lastWidth && (art.clientWidth !== lastWidth || art.clientHeight !== lastHeight)) {
+    resizing = setTimeout(() => show(pending.day, pending.id, false), 90)
+  }
+}).observe(art)
+for (const surface of document.querySelectorAll('.glass')) {
+  surface.onpointermove = (e) => {
+    if (reduced.matches || e.pointerType !== 'mouse') return
+    const b = surface.getBoundingClientRect()
+    surface.style.setProperty('--shine', ((e.clientX - b.left) / b.width) * 100 + '%')
+  }
+}
 document.addEventListener('keydown', (e) => {
   if (dialog.open || e.altKey || e.metaKey || e.ctrlKey) return
   if (e.key === 'Escape' && $('scene').classList.contains('expanded')) expand()
-  if (e.target.matches('input,select')) return
+  if (e.target.matches('input,select') || e.defaultPrevented) return
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') e.preventDefault()
   if (e.key === 'ArrowLeft') $('prev').click()
   if (e.key === 'ArrowRight') $('next').click()
   if (e.code === 'Space' && e.target === document.body) {
