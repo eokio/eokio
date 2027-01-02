@@ -1,555 +1,280 @@
-const tag = (w, h, body, attrs) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" ${attrs}>${body}</svg>`
-const box = (x, y, w, h, c, extra = '') =>
-  `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}" ${extra}/>`
-const g = (transform, inside) => `<g transform="${transform}">${inside}</g>`
-const motion = (rules) =>
-  '<style>' + rules + '@media (prefers-reduced-motion: reduce){*{animation:none!important}}</style>'
-const list = (length, fn) => Array.from({ length }, (_, i) => fn(i)).join('')
-function rng(seed) {
-  let x = seed
-  return (n) => {
-    x = (x * 16807) % 2147483647
-    return Math.floor((n * x) / 2147483647)
-  }
-}
-function pixels(w, h) {
-  const rows = Array.from({ length: h }, () => new Array(w))
-  function rect(x, y, b, a, c) {
-    const l = Math.max(0, Math.round(x)),
-      r = Math.min(w, Math.round(x + b))
-    if (r <= l) return
-    for (let j = Math.max(0, Math.round(y)); j < Math.min(h, Math.round(y + a)); j++) rows[j].fill(c, l, r)
-  }
-  function dot(x, y, c) {
-    rect(x, y, 1, 1, c)
-  }
-  function oval(x, y, a, b, c) {
-    for (let i = -b; i <= b; i++) {
-      const t = Math.round(a * Math.sqrt(1 - (i * i) / (b + 0.25) ** 2))
-      rect(x - t, y + i, t * 2 + 1, 1, c)
-    }
-  }
-  function line(x, y, u, v, c) {
-    let k = Math.max(1, Math.abs(u - x), Math.abs(v - y))
-    for (let i = 0; i <= k; i++) dot(x + ((u - x) * i) / k, y + ((v - y) * i) / k, c)
-  }
-  function poly(coords, c) {
-    const ys = coords.map((a) => a[1])
-    for (let y = Math.min(...ys); y <= Math.max(...ys); y++) {
-      let xs = []
-      coords.forEach(([x0, y0], i) => {
-        const [x1, y1] = coords[(i + 1) % coords.length]
-        if ((y0 <= y && y1 > y) || (y0 > y && y1 <= y))
-          xs.push(Math.round(x0 + ((x1 - x0) * (y - y0)) / (y1 - y0)))
-      })
-      xs.sort((a, b) => a - b)
-      for (let i = 0; i < xs.length; i += 2) rect(xs[i], y, xs[i + 1] - xs[i] + 1, 1, c)
-    }
-  }
-  function render(bg = '', extras = '') {
-    const by = {}
-    rows.forEach((row, y) => {
-      for (let x = 0; x < w;) {
-        const c = row[x],
-          a = x++
-        while (x < w && row[x] === c) x++
-        if (c) by[c] = (by[c] || '') + 'M' + a + ' ' + y + 'h' + (x - a) + 'v1H' + a + 'Z'
-      }
-    })
-    return tag(
-      w,
-      h,
-      bg +
-        Object.keys(by)
-          .map((c) => '<path fill="#' + c + '" d="' + by[c] + '"/>')
-          .join('') +
-        extras,
-      'shape-rendering="crispEdges"',
-    )
-  }
-  return { rect, dot, oval, line, poly, render }
-}
-const gradient = (a, b, c) =>
-  `<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#${a}"/><stop offset=".61" stop-color="#${b}"/><stop offset="1" stop-color="#${c}"/></linearGradient></defs><rect width="100%" height="100%" fill="url(#sky)"/>`
+import { lanterns, rabbits, particles, animation } from './creatures.mjs'
+import { village } from './village.mjs'
+import { tree } from './tree.mjs'
+import { canvas, seq, colors, random, glow, round, max, min, abs, sin, sqrt, PI } from './pixel.mjs'
+import { sky } from './sky.mjs'
 export function paint(s) {
-  const { rect: r, oval: o, poly, line: l, dot: p, render } = pixels(320, 180)
-  let rand = rng(1429)
-  const jitter = rng(892 + s.day),
+  const p = canvas()
+  const { line: l, dot, oval: o, rect: r, poly, layer } = p
+  const e = s.events
+  const night = s.dry >= 90,
     dry = s.water < 12,
-    magic = s.aurora > 0,
-    night = s.dry >= 90
-  const e = s.events,
-    age = Math.min(100, s.wood * 0.43 + Math.sqrt(s.day) * 0.76)
-  const main = 38 + Math.round(0.51 * age)
-  const sky = s.today
-    ? ['5684ab', '72c5d1', 'ffe8bb']
-    : night
-      ? ['18224c', '735091', 'fb9784']
+    magic = s.aurora > 0
+  const weather = { night, dry, magic, today: s.today }
+  const age = min(1, s.wood * 0.0043 + sqrt(s.day) * 0.0076)
+  const main = 62 + round(72 * age)
+  const x = 235,
+    y = 168
+  let out = sky(p, weather)
+  let detail = ''
+  const grass = colors(
+    night
+      ? '162344 233661 334785 4d62a1 827cc0 baa8ff ffd6aa'
       : dry
-        ? ['e4896a', 'ffd194', 'ffc999']
+        ? '452c4a 752f43 ad4931 e57229 f9af34 ffce5c fff39f'
         : magic
-          ? ['592795', 'e89eee', 'ffe3cb']
-          : ['479fee', 'a6e9f6', 'fffdda']
-  const light = s.today ? 'dfecfb' : night ? 'ac87b6' : dry ? 'ffe8ac' : magic ? 'e6d6ff' : 'fffbd9'
-  const shade = night ? '644f8b' : dry ? 'db9363' : magic ? 'a589f4' : 'a1dae8'
-  const grass = night
-    ? ['36334f', '665380', '907099', 'ffa578']
-    : dry
-      ? ['bf7440', 'e3a64e', 'f6cf66', 'ffe9a4']
-      : ['358564', '6fb23d', 'aeda43', 'eafa7a']
-  const cliff = ['29394b', '42505e', '626577', 'a68072', 'd59a6a'],
-    bark = '542f37'
-  const pink = night
-    ? ['382654', '61406f', 'a75d96', 'e58381', 'ffbb7a']
-    : magic
-      ? ['402a68', '6059d9', '69aceb', '72eacf', 'fdffae']
-      : dry
-        ? ['733039', 'b74230', 'e67526', 'ffa331', 'ffdf60']
-        : ['992955', 'dc3467', 'f55b7e', 'ff91a4', 'ffd5bf']
-  function cloud(x, y, w) {
-    o(x, y, w, 5, shade)
-    for (let i = 0; i < 18; i++) {
-      const u = rand(w * 2) - w,
-        k = Math.floor((1 - Math.abs(u) / w) * 14) + rand(6) + 1
-      o(x + u, y - k, rand(10) + 5, k + 1, light)
-      if (k > 7) o(x + u - 3, y - k + 7, rand(8) + 2, Math.floor(k * 0.55), shade)
+          ? '14204e 133969 135d83 218e97 2dc0ae 82e6ba fffbbb'
+          : '152b47 145054 1c7560 479348 86bf42 cdda4a fff68b',
+  )
+  const stone = colors(
+    night ? '16162f 202045 302954 4c3970 6c5397 b887b4' : '211d3e 30284a 493553 70465b aa6261 e49b76',
+  )
+  const bark = '372038'
+  function shrub(a, b, size, shade = 0) {
+    const q = random(7184 + a * 47 + b)
+    const h = round(size * 0.7)
+    o(a, b, size, h, grass[0])
+    for (let k = 0; k < 13; k++) {
+      const dx = q(size * 2) - size,
+        dy = q(h + 1)
+      if (dx * dx + dy * dy > size * size) continue
+      const w = 2 + q(round(size * 0.5))
+      o(a + dx, b - dy, w, round(w * 0.8), grass[1])
+      o(a + dx + 1, b - dy - 2, w - 1, round(w * 0.6), grass[2 + shade])
+      r(a + dx + 1, b - dy - w + 1, 3, 1, grass[4 + shade])
     }
-    r(x - w - 8, y, w * 2 + 20, 4, light)
   }
-  o(234, 34, 20, 20, 'ffedbb')
-  o(234, 34, 18, 18, 'ffffe4')
-  if (night) {
-    o(228, 29, 17, 17, '40356f')
-    for (let j = 0; j < 98; j++) r(rand(320), rand(96), 1, 1, 'fffdd5')
-  }
-  for (const a of [
-    [-2, 61, 52],
-    [310, 45, 43],
-    [224, 87, 40],
-    [113, 81, 47],
-    [67, 124, 68],
-  ])
-    cloud(...a)
-  for (let i = 0; i < (night ? 17 : 73); i++) r(rand(320), rand(118), rand(17), 1, i % 2 ? shade : light)
-  for (let i = 0; i < 2; i++) {
-    for (let x = 0; x < 320; x++) {
-      const h = Math.round(
-        95 + i * 23 + 11 * Math.cos(x * 0.093 + i) + 9 * Math.cos(x * 0.16 + i) + rand(4),
+  function island(cx, cy, w, h, depth) {
+    const q = random(32776 + cx)
+    const edge = (t) => round(cy + h * sqrt(max(0, 1 - (t / w) ** 2)))
+    for (let t = -w; t < w;) {
+      const a = cx + t,
+        top = edge(t) - 3
+      const k = min(6 + q(12), w - t)
+      const height = round((1 - abs(t / w) ** 1.6) * depth * (0.56 + q(43) / 100) + 6)
+      const f = 1 + q(2)
+      poly(
+        stone[0],
+        a,
+        cy,
+        a + k,
+        cy,
+        a + k,
+        top + height * 0.68,
+        a + round(k * 0.35),
+        top + height,
+        a,
+        top + height - 2,
       )
-      r(x, h, 1, 92, (night ? ['604879', '41365e'] : dry ? ['cf8e79', '9f7164'] : ['74bdda', '559cbe'])[i])
+      poly(
+        stone[f],
+        a,
+        cy,
+        a + k,
+        cy,
+        a + k,
+        top + height * 0.43,
+        a + k - 4,
+        top + height * 0.7,
+        a + 1,
+        top + height * 0.89,
+      )
+      poly(stone[f + 1], a + 2, cy, a + k, cy, a + k, top + 8, a + round(k * 0.62), top + height * 0.47)
+      for (let i = 0; i < 4; i++) {
+        const v = q(k),
+          u = a + v
+        r(u, cy, 1, top - cy + q(12) + 4, stone[f + 1 + q(2)])
+        r(u, top + q(round(height * 0.5)), q(4) + 1, 1, stone[1])
+      }
+      t += k
     }
-  }
-  cloud(31, 152, 70)
-  cloud(302, 151, 73)
-  cloud(157, 181, 125)
-  function rock(cx, cy, w, h, depth) {
-    rand = rng(cx * 3781)
-    for (let x = cx - w; x <= cx + w; x += 2) {
-      const t = (x - cx) / w,
-        edge = Math.sqrt(1 - t * t),
-        top = cy + Math.round(h * edge) - 3
-      const height =
-        Math.floor(depth * (1 - Math.abs(t) ** 1.8) * (0.65 + 0.12 * Math.cos(x * 0.36) + rand(26) / 100)) +
-        3
-      const color = rand(3)
-      r(x, cy, 2, top + height - cy, cliff[color])
-      r(x, cy, 2, top + Math.floor(height * 0.54) - cy, cliff[color + 1])
-      r(x, cy - 1, 2, top + Math.floor(height * 0.18) + 2 - cy, cliff[color + 2])
-      if (rand(4) === 0) {
-        let drop = rand(19) + 3
-        r(x, top, 1, drop, '22604c')
-        for (let j = 0; j < drop; j += 3) r(x + rand(3) - 1, top + j, 2, 2, grass[1])
+    o(cx, cy, w + 1, h + 4, grass[0])
+    for (let t = -w + 4; t < w - 5; t += 4 + q(6)) {
+      const a = cx + t,
+        b = edge(t)
+      o(a, b, 5, 4 + q(5), grass[1])
+      o(a, b - 3, 6, 4 + q(4), grass[2])
+      if (q(3)) {
+        const drop = q(depth * 0.68) + 7
+        for (let i = 0; i < drop; i++) {
+          const u = a + round(1.4 * sin(i * 0.26))
+          dot(u, b + i, grass[0])
+          if (q(3) === 1) {
+            r(u - 1, b + i, 3, 2, grass[2])
+            dot(u + 1, b + i, grass[4])
+          }
+        }
       }
     }
-    o(cx, cy, w, h, grass[0])
-    o(cx, cy - 2, w, h, grass[1])
-    o(cx, cy - 3, w - 2, h - 1, grass[2])
-    for (let i = 0; i < w * 3; i++) {
-      const x = rand(w * 2) - w,
-        y = rand(h * 2) - h
-      if ((x / w) ** 2 + (y / h) ** 2 < 1) r(cx + x, cy + y - 3, rand(4) + 1, 1, grass[1 + rand(3)])
+    o(cx, cy - 2, w, h, grass[3])
+    o(cx, cy - 4, w - 1, h - 1, grass[4])
+    for (let i = 0; i < w * 4; i++) {
+      const t = q(2 * w) - w,
+        u = q(2 * h) - h
+      if ((t / w) ** 2 + (u / h) ** 2 < 0.93) r(cx + t, cy + u - 4, q(8) + 1, 1, grass[3 + q(3)])
+    }
+    for (let t = -w + 2; t < w - 3; t += 2 + q(4)) {
+      const a = cx + t,
+        b = edge(t) - 3
+      o(a, b, 3, q(4) + 1, grass[3])
+      r(a - 2, b - 2, 5, 2, grass[4])
+      r(a + 1, b - 3, 2, 1, grass[5])
     }
   }
-  function shrub(x, y, k) {
-    o(x, y, k, k, '184f4c')
-    o(x + 1, y - 2, k, k, '297959')
-    o(x + 2, y - 4, k - 1, k - 1, grass[1])
-    for (let i = 0; i < k; i++) r(x + rand(2 * k) - k, y - 3 - rand(k), 2, 1, grass[3])
-  }
-  function hut(x, y, w) {
-    const h = Math.floor(w * 0.62)
-    r(x - w, y - h, 2 * w, h, bark)
-    r(x, y - h, w - 1, h - 1, 'ffdb98')
-    r(x - w + 2, y - h + 2, w - 4, h - 2, 'ab5739')
-    for (let i = -w + 3; i < w - 1; i += 5) r(x + i, y - h + 3, 3, h - 5, 'ffc74d')
-    r(x + 3, y - h + 2, 4, h - 2, bark)
-    r(x - w, y - 2, 2 * w, 2, '70343a')
-    r(x - 6, y - h - 10, 3, 9, bark)
-    poly(
-      [
-        [x - w - 4, y - h + 1],
-        [x - w + 2, y - h - 7],
-        [x + w - 4, y - h - 7],
-        [x + w + 4, y - h + 1],
-      ],
-      'a33135',
-    )
-    for (let i = 0; i < 7; i++)
-      r(x - w + 2 - i, y - h - 7 + i, w * 2 - 5 + i * 2, 1, i % 2 ? 'dc4430' : 'ff8845')
-    r(x - w - 4, y - h, 2 * w + 8, 2, '673239')
-    r(x - w + 1, y - h - 8, w * 2 - 4, 2, '78343a')
-  }
-  function bridge(x, y, u, v) {
-    let k = y
-    for (let i = x; i <= u; i++) {
-      const t = (i - x) / (u - x),
-        j = Math.round(y + (v - y) * t + 9 * Math.sin(t * Math.PI))
-      l(i - 1, k - 6, i, j - 6, '513a43')
-      l(i - 1, k, i, j, '5b3542')
-      if (i % 3) r(i, j, 1, 2, 'c77c45')
-      if (i % 9 === 0) r(i, j - 8, 1, 10, bark)
-      k = j
+  function bridge(a, b, u, v) {
+    const rope = (i) => round(b + ((v - b) * (i - a)) / (u - a) + 12 * sin((PI * (i - a)) / (u - a)))
+    for (let i = a; i <= u; i++) {
+      const j = rope(i)
+      l(i - 1, rope(i - 1), i, j, bark)
+      l(i - 1, rope(i - 1) - 9, i, j - 9, '69343c')
+      if (i % 4 !== 0) r(i, j - 1, 1, 3, i % 3 ? 'b97042' : 'ffe196')
+      if (i % 10 === 0) r(i, j - 10, 1, 13, bark)
     }
   }
-  let detail = ''
-  function tower() {
-    poly(
-      [
-        [272, 99],
-        [277, 73],
-        [287, 73],
-        [292, 99],
-      ],
-      bark,
+  function fall(a, b, w, height, seed) {
+    const q = random(seed)
+    const water = colors(night ? '4b509c 568ad0 72c2ec c0e9ff' : '2985ab 3ebdda 80eee7 f2fff4')
+    for (let k = 0; k < w; k++) {
+      const idx = k === 0 || k === w - 1 ? 1 : q(3) + 1
+      const h = height - q(round(height * 0.3))
+      r(a + k, b, 1, h, water[idx])
+      r(a + k, b, 1, q(6) + 2, water[3])
+      if (k % 3 === 0) r(a + k, b + 5 + q(6), 1, q(22) + 4, water[1])
+    }
+    for (let i = 0; i < w; i++) o(a + q(w + 3) - 1, b + q(5) - 2, q(3) + 1, q(2) + 1, water[3])
+    detail += seq(
+      round(w * 0.75),
+      (i) =>
+        `<rect class="flow" x="${a + q(w)}" y="${b + q(height * 0.55)}" width="1" height="${q(6) + 2}" fill="#fff" style="animation-delay:-${i * 0.41}s"/>`,
     )
-    poly(
-      [
-        [274, 98],
-        [278, 74],
-        [286, 74],
-        [290, 98],
-      ],
-      'ffeeae',
+  }
+  function meadow(cx, cy, w, h, n) {
+    const q = random(1702 + cx)
+    const flowers = colors(
+      night ? 'edd4ff b995ff fde18c' : dry ? 'ffbd46 ffe84d fdf3be' : 'ff3951 fff5de fff15d',
     )
-    poly(
-      [
-        [274, 98],
-        [278, 75],
-        [282, 75],
-        [280, 98],
-      ],
-      'cc855a',
-    )
-    poly(
-      [
-        [271, 76],
-        [282, 64],
-        [293, 76],
-      ],
-      '913442',
-    )
-    poly(
-      [
-        [276, 74],
-        [282, 65],
-        [291, 74],
-      ],
-      'ff6635',
-    )
-    r(271, 75, 22, 2, bark)
-    r(280, 91, 5, 8, bark)
-    r(277, 85, 3, 4, bark)
-    r(278, 86, 1, 2, 'fff998')
-    detail += g(
-      'translate(282 78)',
-      '<g class="mill" style="animation-duration:' +
-        (s.water ? 9 : 44) +
-        's">' +
-        list(4, (i) =>
-          g(
-            'rotate(' + i * 90 + ')',
-            '<path fill="#6d3f47" d="M-1 1v-22h7v14H1v8z"/><path fill="#fff1c0" d="M1 -20h4v12H1z"/><path fill="#d89965" d="M1 -18h4v1H1zM1 -14h4v1H1zM1 -10h4v1H1z"/>',
-          ),
-        ) +
-        '</g><circle r="3" fill="#622b37"/><circle r="1.5" fill="#ffcb55"/>',
-    )
+    for (let i = 0; i < n; i++) {
+      const u = q(w * 2) - w,
+        v = q(h * 2) - h
+      if ((u * u) / (w * w) + (v * v) / (h * h) > 1) continue
+      const a = cx + u,
+        b = cy + v,
+        height = q(5) + 1
+      r(a, b - height, 1, height, grass[2])
+      dot(a + 1, b - 2, grass[1])
+      if (i % 3 === 0) {
+        r(a - 1, b - height - 1, 3, 2, flowers[q(3)])
+        dot(a, b - height - 2, flowers[1])
+      } else dot(a, b - height, grass[6])
+    }
+  }
+  const homes = village(p, s, night, grass, shrub)
+  if (e.spring) {
+    island(352, 104, 16, 5, 16)
+    shrub(347, 99, 5)
+    shrub(355, 99, 4)
+    if (s.water) fall(354, 106, 3, 46, 812)
   }
   if (e.west) {
-    rock(38, 75, 24, 7, 22)
-    if (e.ruins) {
-      for (const x of [27, 43]) {
-        const n = e.arch ? 5 : x === 27 ? 3 : 2
-        for (let i = 0; i < n; i++) {
-          r(x, 69 - i * 4, 7, 5, '433959')
-          r(x + 1, 69 - i * 4, 5, 4, 'a68885')
-          r(x + 4, 69 - i * 4, 2, 3, 'efd098')
-        }
-        r(x - 1, 72 - n * 4, 9, 2, grass[1])
-      }
-      if (e.arch) {
-        poly(
-          [
-            [25, 54],
-            [31, 45],
-            [45, 45],
-            [52, 54],
-            [44, 54],
-            [42, 50],
-            [35, 50],
-            [33, 54],
-          ],
-          '554462',
-        )
-        poly(
-          [
-            [27, 52],
-            [32, 45],
-            [45, 45],
-            [50, 52],
-            [45, 52],
-            [42, 48],
-            [34, 48],
-            [32, 52],
-          ],
-          'd6ab84',
-        )
-        r(31, 44, 14, 2, grass[2])
-        r(36, 44, 5, 6, 'f9dc93')
-        if (!night) {
-          r(31, 46, 2, 13, grass[0])
-          r(33, 45, 1, 10, grass[1])
-        }
-        detail += g(
-          'translate(38 59)',
-          '<path class="gem" fill="#fff697" stroke="#ed804d" d="M0 -5l3 5 -3 5 -3 -5z"/>',
-        )
-      }
-      shrub(23, 72, 4)
-    } else hut(39, 73, 8)
-    shrub(51, 72, 4)
-    bridge(56, 76, 159 - main + 13, 100)
+    bridge(69, 132, x - main + 20, 163)
+    island(51, 126, 38, 11, 42)
+    homes.west()
+    meadow(51, 127, 32, 6, 47)
   }
   if (e.mill) {
-    rock(282, 103, 25, 9, 20)
-    tower()
-    shrub(295, 98, 6)
-    shrub(270, 101, 4)
-    bridge(159 + main - 12, 110, 265, 102)
-  }
-  if (e.spring) {
-    rock(269, 36, 12, 4, 9)
-    shrub(266, 33, 3)
-    if (!dry)
-      for (let i = 0; i < 19; i++)
-        r(272 + Math.round(Math.sin(i / 6)), 36 + i, 2, 1, i % 4 ? '7de9f5' : 'eafffd')
+    bridge(x + main - 18, 172, 402, 149)
+    island(424, 146, 40, 13, 48)
+    homes.mill()
+    meadow(423, 148, 35, 7, 48)
   }
   if (e.observatory) {
-    rock(64, 125, 16, 5, 12)
-    o(64, 119, 9, 10, '572e49')
-    o(66, 117, 6, 8, 'ffe0a0')
-    l(61, 118, 72, 105, bark)
-    l(62, 119, 73, 106, bark)
-    r(54, 119, 21, 4, 'c95039')
+    island(81, 204, 24, 7, 26)
+    o(81, 197, 13, 13, stone[1])
+    o(83, 195, 11, 10, stone[4])
+    l(83, 194, 96, 177, stone[0])
+    l(84, 195, 97, 178, stone[0])
+    l(85, 196, 98, 179, stone[2])
+    l(94, 176, 99, 180, stone[0])
+    r(67, 196, 29, 7, bark)
+    r(68, 196, 27, 2, 'e38239')
+    for (let i = 0; i < 4; i++) r(71 + i * 6, 199, 3, 3, 'ffed83')
   }
-  rock(159, 112, main, 21, 42)
-  for (let x = 172 - main; x < 150 + main; x += 10)
-    if (age > 24 || Math.abs(159 - x) > 17) shrub(x, 101 + rand(7), 4 + rand(7))
-  for (let i = 0; i < 24; i++) {
-    const x = 149 + Math.round(14 * Math.sin(i * 0.27))
-    r(x, 109 + i, dry ? 6 : 20, 1, dry ? 'c78242' : '30afbb')
-    r(x + 1, 109 + i, dry ? 3 : 17, 1, dry ? 'fac767' : '56ebd9')
-    if (!dry) r(x + rand(11), 109 + i, 6, 1, 'bdffff')
-  }
-  const width = Math.ceil(Math.sqrt(s.water) * 1.85)
-  if (width > 0) {
-    for (let y = 130; y < 180; y++) {
-      const x = 156 - Math.round(width / 2) + Math.round(Math.sin(y * 0.21))
-      r(x, y, width, 1, '6adbeb')
-      r(x + 2, y, width / 2, 1, 'e0fff7')
-      if (width > 6) r(x + width - 3, y, 2, 1, 'b4fff7')
-    }
-  }
-  if (e.cottage) hut(174 - main, 111, Math.min(13, Math.round(main * 0.16)))
-  if (e.mill) hut(142 + main, 110, 11)
-  rand = rng(1337)
-  if (age < 24) {
-    const h = Math.floor(19 + age * 0.8)
-    o(159, 108, 8, 2, '744934')
-    r(158, 108 - h, 3, h, bark)
-    for (let i = 0; i < 2 + Math.floor(age / 7); i++) {
-      const x = 159 + (i % 2 ? 6 : -6),
-        y = 108 - h + i * 5
-      o(x, y, 7, 5, '235c43')
-      o(x, y - 2, 6, 4, i < 2 ? 'b9ea38' : grass[1])
-      r(x - 3, y - 5, 6, 2, 'fff599')
-      l(x, y, 159, y + 4, grass[0])
-    }
-  } else {
-    const peak = 84 - Math.floor(age * 0.43)
-    poly(
-      [
-        [135, 112],
-        [149, 100],
-        [151, peak],
-        [169, peak],
-        [163, 83],
-        [166, 98],
-        [183, 109],
-        [157, 106],
-      ],
-      bark,
-    )
-    poly(
-      [
-        [144, 108],
-        [155, 92],
-        [155, peak],
-        [165, peak],
-        [158, 90],
-        [160, 103],
-      ],
-      'a35035',
-    )
-    l(162, Math.max(65, peak), 158, 99, 'e3924d')
-    l(159, 99, 170, 104, 'e3924d')
-    for (let i = 0; i < 5; i++) l(154 + i, 91, 128, 108 + i, bark)
-    const crowns = [
-      [125, peak + 25, 20],
-      [177, peak + 21, 21],
-      [144, peak + 17, 25],
-      [194, peak + 7, 16],
-      [117, peak + 8, 16],
-      [161, peak, 27],
-      [139, peak - 5, 16],
-      [179, peak - 8, 15],
-      [157, peak - 15, 13],
-    ]
-    const scale = 0.35 + 0.0065 * age
-    for (const c of crowns) {
-      c[0] = Math.round(159 + (c[0] - 159) * scale)
-      c[1] = Math.round(peak + (c[1] - peak) * scale)
-    }
-    for (const [x, y] of crowns) {
-      for (let i = -2; i <= 2; i++) {
-        l(157, Math.min(102, peak + 35) + i, x, Math.min(100, peak + 31) + i, bark)
-        l(x + i, Math.min(100, peak + 31), x, y, bark)
-      }
-      l(156, Math.min(102, peak + 33), x, Math.min(100, peak + 29), 'ae5635')
-      l(x + 1, Math.min(100, peak + 29), x + 2, y, 'ae5635')
-      for (let i = 0; i < 4; i++) l(x, y + 13, x + rand(31) - 15, y - rand(9), bark)
-    }
-    for (const [x, y, k] of crowns) {
-      const w = Math.floor(k * scale * (0.08 + 0.003 * age + 0.007 * s.leaves))
-      rand = rng(x * 1987 + y)
-      if (w < 3) continue
-      for (let i = 0; i < 32; i++) {
-        const dx = rand(2 * w) - w,
-          dy = rand(w) - w / 2
-        if (dx * dx + dy * dy * 2 > w * w) continue
-        const m = 2 + rand(Math.ceil(w * 0.42))
-        o(x + dx, y + dy, m, Math.ceil(m * 0.78), pink[0])
-        o(x + dx, y + dy - 2, m, Math.ceil(m * 0.7), pink[1])
-        o(x + dx + 1, y + dy - 4, m - 1, Math.ceil(m * 0.67), pink[dy < 1 ? 3 : 2])
-        for (let j = 0; j < m; j++)
-          r(x + dx + rand(2 * m) - m, y + dy - rand(m) - 2, rand(3) + 1, 1, pink[2 + rand(3)])
+  out += layer()
+  island(x, y, main, 32, 68)
+  const q = random(65)
+  for (let a = x - main + 16; a < x + main - 10; a += 15) shrub(a, 151 + q(10), 8 + q(7), q(2))
+  o(x - 7, 162, main * 0.58, 14, grass[3])
+  for (let i = 0; i < 33; i++) {
+    const a = x + 12 + round(sin(i * 0.18 - 1) * 12)
+    const w = round(12 + i * 0.24)
+    const b = 163 + i
+    r(a - w - 2, b, 2 * w + 5, 1, grass[1])
+    r(a - w, b, 2 * w + 1, 1, s.water ? '2d93a4' : stone[1])
+    r(a - w + 3, b, 2 * w - 5, 1, s.water ? '3fd4cb' : stone[3])
+    r(a - w + q(10), b, 4 + q(12), 1, s.water ? 'a2fff1' : stone[4])
+    if (!s.water) {
+      const u = a + round(5 * sin(i * 0.75))
+      r(u, b, 3, 1, stone[1])
+      if (i % 3 === 0) {
+        const v = a + q(w * 2 - 5) - w + 2
+        o(v, b, 2, 1, stone[1])
+        r(v, b - 1, 2, 1, stone[4])
       }
     }
-    for (let i = 0; i < Math.floor(s.fruit); i++) {
-      const [x, y, k] = crowns[i % 9],
-        a = x + rand(k) - k / 2
-      o(a, y + 6, 3, 3, 'a82c47')
-      o(a, y + 5, 3, 3, 'ff762e')
-      r(a - 2, y + 3, 3, 2, 'fff47b')
-      r(a, y + 1, 3, 1, '6cc44c')
+  }
+  if (s.water) {
+    const w = round(4 + sqrt(s.water) * 2.8)
+    fall(232 - round(w / 2), 194, w, 107, 847)
+    if (s.water > 24) fall(232 + round(w / 2) + 4, 196, round(w * 0.32), 94, 293)
+  }
+  out += layer()
+  detail += tree(p, s, age, weather)
+  if (e.cottage) homes.cottage(x - main + 37, 170)
+  if (e.mill) homes.cottage(x + main - 40, 166, true)
+  for (const side of [-1, 1]) {
+    const center = x + side * (main - 14)
+    shrub(center, 170, 8, 1)
+    meadow(center - side * 13, 178, 22, 9, 77)
+    if (age > 0.34) {
+      shrub(center - side * 25, 186, 5, 1)
+      meadow(x + side * ((main * 0.42) | 0), 188, 27, 7, 53)
+      meadow(x + side * 45, 165, 18, 5, 34)
     }
   }
-  rand = rng(791)
-  for (let i = 0; i < 92; i++) {
-    const x = rand(150) + 82,
-      y = rand(17) + 111
-    if (Math.abs(x - 159) < 20 || Math.abs(x - 159) + Math.abs(y - 111) * 1.8 > main - 5) continue
-    r(x, y, 2, 1, ['fffce2', 'fe8b38', 'f25261', 'ffde28'][rand(4)])
+  if (s.water) {
+    for (let j = 0; j < 22; j++) {
+      const a = 230 + q(34) - 6,
+        b = 166 + q(22)
+      if (abs(a - 247 - round(sin((b - 163) * 0.18 - 1) * 12)) < 12) r(a, b, 1 + q(4), 1, 'eaffff')
+    }
   }
-  for (const x of age < 24 ? [167 - main, 151 + main] : [168 - main, 188 - main, 130 + main, 150 + main])
-    shrub(x, 118 - rand(6), 3 + rand(4))
-  if (width > 0)
-    for (let i = 0; i < 14; i++)
-      o(156 + rand(width + 9) - (width / 2 + 4), 130 + rand(5), 1 + rand(3), 1, 'ebfff9')
-  if (s.years.length) {
-    const years = s.years.slice(-10)
-    const start = 159 - main + 17
-    const end = start + Math.min(72, 14 + years.length * 11)
-    for (let x = start; x <= end; x++)
-      p(x, 128 + Math.round(Math.sin(((x - start) / (end - start)) * Math.PI) * 10), bark)
-    years.forEach((total, i) => {
-      const t = (i + 1) / (years.length + 1)
-      const x = Math.round(start + (end - start) * t),
-        y = Math.round(128 + 10 * Math.sin(t * Math.PI))
-      const c = total >= 200 ? '#ff703d' : total >= 50 ? '#ffd049' : '#72dfff'
-      detail += g(
-        'translate(' + x + ' ' + y + ')',
-        '<path fill="#542f37" d="M0 0h1v3h3v2h1v7H4v2H2v2h-3v-2h-2v-2h-1V5h1V3h3z"/>' +
-          box(-3, 5, 7, 7, c) +
-          box(-1, 5, 3, 7, '#fff8b7'),
-      )
-    })
+  detail +=
+    homes.lights() +
+    lanterns(s, x - main, night) +
+    rabbits(s, magic, main) +
+    particles(s, night, magic, age)
+  out += layer()
+  out += detail + animation
+  if (s.water) {
+    for (const [u, v, k] of [
+      [192, 270, 18],
+      [210, 266, 12],
+      [226, 271, 10],
+      [238, 272, 10],
+      [252, 266, 10],
+      [272, 271, 17],
+    ]) {
+      const c = night ? 'aa83bf' : s.today ? 'd9ebef' : 'fff3da'
+      o(u, v, k, round(k * 0.7), c)
+      o(u + 5, v - 5, k * 0.55, round(k * 0.45), c)
+    }
+    out += layer()
   }
-  if (s.today)
-    detail += list(58 + Math.min(s.today, 90), (i) =>
-      box(
-        jitter(320),
-        jitter(145) - 25,
-        1,
-        5,
-        '#def8fa',
-        `opacity=".55" class="rain" style="animation-delay:-${i * 0.19}s"`,
-      ),
-    )
-  const extras =
-    detail +
-    list(s.rabbits, (i) => {
-      const asleep = i >= s.awake
-      const x = (
-        asleep
-          ? [135, 180, 122, 195, 146, 191, 210, 170, 106, 137]
-          : [139, 179, 125, 196, 146, 189, 208, 169, 114, 133]
-      )[i]
-      const y = (
-        asleep
-          ? [114, 115, 121, 125, 110, 113, 119, 125, 119, 125]
-          : [117, 116, 120, 124, 111, 114, 119, 125, 120, 125]
-      )[i]
-      const fur = magic ? '#97fff6' : i < s.revivals ? '#ffc965' : '#fffdf0'
-      const bunny = asleep
-        ? `<path fill="#432945" d="M-6 -1v-4h2v-2h3v-2h-3v-2h5v2h2v-1h3v3H4v2h2v4H4v1h-8v-1z"/><path fill="${fur}" d="M-5 -2v-2h2v-2h3v-2h-2v-2h2v1h1v2h2v-1h2v1H3v3h2v2H3v1h-6v-1z"/><path d="M0 -4h3v1H0z" fill="#523448"/>`
-        : `<g class="hop" style="animation-delay:-${i * 0.84}s"><path fill="#35333f" d="M-4 0v-6h2v-4h2v3h2v-3h2v5h1v5z"/><path fill="${fur}" d="M-3 -1v-5h2v-3h1v3h2v-3h1v4h1v4z"/><path d="M-2 -5h1v2h-1zM1 -5h1v2H1z" fill="#35333f"/></g>`
-      return g('translate(' + x + ' ' + y + ')', bunny)
-    }) +
-    list(night ? 56 : Math.floor(s.leaves / 3), (i) =>
-      box(
-        jitter(280) + 20,
-        jitter(95) + 35,
-        2,
-        1,
-        night ? '#ffed89' : magic ? '#a8ffff' : '#ffbfd0',
-        `class="petal" style="animation-delay:-${i * 0.63}s"`,
-      ),
-    ) +
-    list(width, (i) =>
-      box(
-        157 - width / 2 + jitter(width),
-        132 + jitter(32),
-        1,
-        6,
-        '#fff',
-        `class="fall" style="animation-delay:-${i * 0.27}s"`,
-      ),
-    )
-  return render(
-    gradient(...sky),
-    motion(
-      '.rain{animation:rain 1s linear infinite}@keyframes rain{from{opacity:0}40%{opacity:.64}to{opacity:0;transform:translate(-8px,46px)}}.mill{animation:turn 10s linear infinite;transform:rotate(28deg)}@keyframes turn{to{transform:rotate(388deg)}}.gem{animation:glow 3s ease-in-out infinite}@keyframes glow{50%{transform:translateY(4px)}}.hop{animation:hop 6s steps(10) infinite}.petal{animation:petal 8s linear infinite}.fall{animation:fall 1.4s linear infinite}@keyframes hop{0%,68%,78%,100%{transform:translateY(0)}73%{transform:translateY(-4px)}}@keyframes petal{0%{opacity:0}20%,70%{opacity:1}100%{opacity:0;transform:translate(-20px,30px)}}@keyframes fall{from{opacity:0}50%{opacity:1}to{transform:translateY(16px);opacity:0}}',
-    ) + extras,
-  )
+  out += '<rect y="233" width="480" height="38" fill="url(#mist)" opacity=".65"/>'
+  if (!night && !s.today) {
+    out +=
+      '<path d="M347 61L231 170 296 163 387 57Z M376 71L314 167 334 166 390 60Z" fill="#fff1ab" opacity=".072"/>'
+    out += glow(376, 58, 100, 'light', 0.28)
+  }
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 270">' + out + '</svg>'
 }

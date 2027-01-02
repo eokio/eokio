@@ -91,3 +91,25 @@ test('the same volume on different dates grows different islands', () => {
   assert.ok(early.events.arch)
   assert.notEqual(paint(early), paint(late))
 })
+
+test('the artwork follows the saved milestones and weather without changing history', () => {
+  const latest = states[1243]
+  const arch = states[latest.events.arch]
+  const original = structuredClone(latest)
+  const seedling = paint(states[1])
+  const wet = paint(latest)
+  const night = paint(arch)
+  assert.doesNotMatch(seedling, /class="mill"|class="hop"/)
+  assert.match(wet, /class="mill"/)
+  assert.match(wet, /class="flow"/)
+  assert.equal(wet.match(/class="hop"/g).length, latest.awake)
+  assert.equal(wet.match(/class="pulse"/g).length, latest.years.length)
+  assert.doesNotMatch(night, /class="flow"|class="hop"/)
+  assert.match(night, /class="hover"/)
+  assert.match(paint(states[latest.events.rain]), /class="rain"/)
+  for (const svg of [wet, night, seedling, paint(next(latest, 0, 1000000))]) {
+    assert.doesNotMatch(svg, /NaN|undefined|Infinity|<script|<image|<foreignObject|href=/)
+    assert.match(svg, /prefers-reduced-motion/)
+  }
+  assert.deepEqual(latest, original)
+})
