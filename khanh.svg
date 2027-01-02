@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 390" role="img" aria-labelledby="title">
+  <title id="title">Khánh, with a red paper plane for the rising accent over the A</title>
+  <defs>
+    <pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse">
+      <circle cx="10" cy="10" r="1" fill="#8e8a79" opacity=".36"/>
+    </pattern>
+    <filter id="paper">
+      <feTurbulence type="fractalNoise" baseFrequency=".61" numOctaves="3" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+  </defs>
+  <path fill="#f7f2df" d="M0 0H1000V390H0Z"/>
+  <path fill="url(#dots)" d="M0 0H1000V390H0Z"/>
+  <g fill="none" stroke="#8c9b9e" stroke-width="1" opacity=".67">
+    <path d="M28 146H971M28 342H971M54 121V365M946 121V365"/>
+    <path stroke-dasharray="4 6" d="M28 243H971M501 123V366"/>
+    <path d="M483 118H519M501 100V136M54 128V164M946 128V164"/>
+  </g>
+  <g fill="#132a36" transform="translate(0 146)">
+    <path d="M54 0H108V73L161 0H222L153 91L225 196H160L108 113V196H54Z"/>
+    <path d="M235 0H289V73H337V0H391V196H337V120H289V196H235Z"/>
+    <path fill-rule="evenodd" d="M401 196L463 0H539L601 196H542L534 164H467L459 196ZM478 119H523L501 37Z"/>
+    <path d="M611 0H662L724 102V0H776V196H725L663 95V196H611Z"/>
+    <path d="M790 0H844V73H892V0H946V196H892V120H844V196H790Z"/>
+  </g>
+  <path d="M-9 82C97 13 187 162 268 94C332 40 223 11 232 75C240 131 376 133 457 95" stroke="#d64226" stroke-width="3" stroke-linecap="round" stroke-dasharray="9 10" fill="none"/>
+  <g stroke-linejoin="round">
+    <path fill="#b3311b" d="M480 86L490 124L572 24Z"/>
+    <path fill="#872a1a" d="M490 124L521 100L499 92Z"/>
+    <path fill="#ff6834" d="M438 72L572 24L482 91Z"/>
+    <path fill="#ee3d16" d="M494 94L572 24L541 119Z"/>
+    <path fill="#ffaf74" d="M482 91L572 24L480 87Z"/>
+  </g>
+  <g fill="none" stroke="#132a36" stroke-width="1.8" stroke-linecap="round">
+    <path d="M661 81Q629 59 575 83M583 71L573 84L590 87"/>
+  </g>
+  <text x="676" y="95" font-size="38" font-style="italic" font-family="Georgia,serif" fill="#132a36">dấu sắc</text>
+  <path d="M0 0H1000V390H0Z" filter="url(#paper)" opacity=".12" style="mix-blend-mode:multiply"/>
+</svg>

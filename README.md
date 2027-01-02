@@ -1,63 +1,10 @@
-<!--x axis divider-->
+<img width="820" src="khanh.svg" alt="Khánh, with a red paper plane for the rising accent over the A.">
 
-```js 
-"use creativity";
-"use innovation";
-import { Wizard } from 'codeRealm';
+My name rises with the plane.
 
-new Wizard({
-    name        : 'Lê Quốc Khánh',
-    title       : 'Full Stack Developer & Digital Artisan',
-    email       : 'imlequockhanh@gmail.com',
-    realm       : 'VietNam, The Land of Hidden Dragons',
-    spellbook   : ['Nextjs', 'JavaScript', 'React', 'Node.js', 'Python', 'Flutter', 'Cloud Services'],
-    quest       : `To craft digital marvels that bridge realms, connect cultures, and bring imagination to life.`,
-}).cast('IntroductionSpell');
-```
+I’m **Lê Quốc Khánh**, a full-stack developer in Vietnam.
 
-```cmd
-D:\Huh-Zuha> node enchantedIndex.js
-Hi, my name is Quoc Khanh, I'm a Full Stack Developer from VietNam.
-```
-<!--START_SECTION:waka-->
-![AI Code Time](http://img.shields.io/badge/AI%20Code%20Time-909%20hrs%203%20mins-blue?style=flat)
+[Breacher](https://github.com/eokio/breacher) reads a puzzle off my screen and draws the route over the game.
+In [Liven UI](https://github.com/eokio/livenui), I tune an animation by feel and copy the code when it looks right.
 
-**I'm an Early 🐤** 
-
-```text
-🌞 Morning                319579 commits      ███████░░░░░░░░░░░░░░░░░░   26.43 % 
-🌆 Daytime                436823 commits      █████████░░░░░░░░░░░░░░░░   36.12 % 
-🌃 Evening                298861 commits      ██████░░░░░░░░░░░░░░░░░░░   24.71 % 
-🌙 Night                  153998 commits      ███░░░░░░░░░░░░░░░░░░░░░░   12.73 % 
-```
-
-
-📊 **This Week I Spent My Time On** 
-
-```text
-🕑︎ Time Zone: Asia/Ho_Chi_Minh
-
-💬 Programming Languages: 
-No Activity Tracked This Week
-
-🔥 Editors: 
-No Activity Tracked This Week
-
-💻 Operating System: 
-No Activity Tracked This Week
-```
-
-🤖 **AI Coding This Week** 
-
-```text
-No AI Coding Activity Tracked This Week
-```
-
-
- Last Updated on 01-01-2027 19:05:24 UTC
-<!--END_SECTION:waka-->
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/eokio/eokio/output/github-contribution-grid-snake-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/eokio/eokio/output/github-contribution-grid-snake.svg">
-  <img alt="github contribution grid snake animation" src="https://raw.githubusercontent.com/eokio/eokio/output/github-contribution-grid-snake.svg">
-</picture>
+[khanh.me](https://khanh.me)
