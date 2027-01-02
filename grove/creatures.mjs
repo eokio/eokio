@@ -94,6 +94,11 @@ export function particles(s, night, magic, age) {
 
 export const animation = `<style>
 .mill{transform:rotate(27deg);animation:turn linear infinite}
+.swim{animation:float 9s ease-in-out infinite}
+.fluke{transform-origin:23px 15px;animation:beat 4.5s ease-in-out infinite}
+.veil{animation:pulse 11s ease-in-out infinite}
+@keyframes float{50%{transform:translate(5px,6px)}}
+@keyframes beat{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(15deg)}}
 .birds{animation:drift 14s ease-in-out infinite}
 .flow{animation:flow 1.5s linear infinite}
 .hover{animation:hover 4s ease-in-out infinite}

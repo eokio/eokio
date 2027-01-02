@@ -1,24 +1,32 @@
 import { random, colors, max, min, floor, round, sin, cos, abs, glow } from './pixel.mjs'
 
-export function tree(p, s, age, { night, dry, magic }) {
+export function tree(p, s, age, { night, dry, magic, whale, frost, cycle }) {
   const { rect: r, dot, oval: o, line: l } = p
   const wood = colors(
     night ? '211533 382451 573666 795083 b25f89 e4979f' : '311935 53213b 813046 a7443e dc6a3e ffaf52',
   )
   const bloom = colors(
-    night
-      ? '2c1d4b 50256c 833481 b44892 e26ab1 ffadba fff9b7'
-      : dry
-        ? '612239 9e2933 ca3b24 f36821 ff9c25 ffd350 fff3a4'
-        : magic
-          ? '2f245e 4744a4 247ec2 27b5db 60e7df a9ffe4 fffac4'
-          : '6f204b a51d50 d92a61 f5496d ff7986 ffafa0 ffe1b5',
+    whale
+      ? '531b57 832075 c82978 f74f78 ff8277 ffaf79 fff1a7'
+      : frost
+        ? '352c66 544993 807bcb b2b0e9 caf1ff edfdff ffffff'
+        : !dry && !magic && cycle === 2
+          ? '712240 a03c2a d55123 ed8422 f8ad29 ffd746 fff9b5'
+          : !dry && !magic && cycle === 1
+            ? '123453 14575d 167863 34a873 6ed465 b3e659 fffdbc'
+            : night
+              ? '2c1d4b 50256c 833481 b44892 e26ab1 ffadba fff9b7'
+              : dry
+                ? '612239 9e2933 ca3b24 f36821 ff9c25 ffd350 fff3a4'
+                : magic
+                  ? '2f245e 4744a4 247ec2 27b5db 60e7df a9ffe4 fffac4'
+                  : '6f204b a51d50 d92a61 f5496d ff7986 ffafa0 ffe1b5',
   )
-  const rand = random(9582)
+  const rand = random(9582 + (s.sea.ancestry % 91731))
   const X = 235,
     Y = 158
   const scale = 0.23 + age * 0.77
-  const tx = (x) => round(X + (x - X) * scale)
+  const tx = (x) => round(X + (x - X) * scale * (1 - (s.sea.ancestry % 16) / 100))
   const ty = (y) => round(Y + (y - Y) * scale)
   let gems = ''
   if (age < 0.24) {
@@ -322,6 +330,17 @@ export function tree(p, s, age, { night, dry, magic }) {
     o(a, b, 2, 3, 'ff9224')
     o(a + 1, b - 1, 1, 1, 'fff59a')
     gems += glow(a, b, 8, 'fire', 0.44)
+  }
+  if (whale || frost) {
+    const shine = random(s.day * 19)
+    for (let i = 0; i < 24; i++) {
+      const [x, y, k] = crowns[i % crowns.length]
+      const u = tx(x) + round((shine(k * 2) - k) * scale * fullness),
+        v = ty(y) + round((shine(k) - k / 2) * scale * fullness)
+      gems += glow(u, v, 5 + shine(6), 'fire', 0.72)
+      r(u, v - 1, 1, 3, 'fff6c7')
+      r(u - 1, v, 3, 1, 'fff9df')
+    }
   }
   return gems
 }

@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "through": "2027-01-01",
   "counts": {
     "2023-09-21": 2,
@@ -143,6 +143,99 @@
   },
   "state": {
     "day": 1243,
+    "sea": {
+      "ancestry": 0,
+      "wind": 3707080891,
+      "silt": 276,
+      "born": 7,
+      "lost": 0,
+      "joined": 2,
+      "migrants": 18,
+      "ruins": 4,
+      "islands": [
+        {
+          "id": 1,
+          "parent": 0,
+          "born": 105,
+          "gene": 884673030,
+          "type": 1,
+          "speed": 4,
+          "x": 648,
+          "mass": 68,
+          "water": 55,
+          "life": 70,
+          "herd": 8,
+          "house": 39,
+          "scar": 2,
+          "wear": 13
+        },
+        {
+          "id": 3,
+          "parent": 2,
+          "born": 350,
+          "gene": 1674138120,
+          "type": 1,
+          "speed": 4,
+          "x": 508,
+          "mass": 46,
+          "water": 61,
+          "life": 40,
+          "herd": 6,
+          "house": 60,
+          "scar": 1,
+          "wear": 98
+        },
+        {
+          "id": 4,
+          "parent": 3,
+          "born": 462,
+          "gene": 1175073405,
+          "type": 1,
+          "speed": 4,
+          "x": 444,
+          "mass": 116,
+          "water": 80,
+          "life": 100,
+          "herd": 8,
+          "house": 60,
+          "scar": 1,
+          "wear": 94
+        },
+        {
+          "id": 6,
+          "parent": 0,
+          "born": 952,
+          "gene": 3378885141,
+          "type": 0,
+          "speed": 9,
+          "x": 369,
+          "mass": 113,
+          "water": 76,
+          "life": 100,
+          "herd": 11,
+          "house": 60,
+          "scar": 0,
+          "wear": 25
+        },
+        {
+          "id": 7,
+          "parent": 6,
+          "born": 1120,
+          "gene": 2383476715,
+          "type": 3,
+          "speed": 7,
+          "x": 119,
+          "mass": 59,
+          "water": 75,
+          "life": 31,
+          "herd": 1,
+          "house": 0,
+          "scar": 0,
+          "wear": 0
+        }
+      ],
+      "whale": 3
+    },
     "commits": 697,
     "today": 0,
     "years": [
@@ -173,5 +266,6 @@
       "arch": 702,
       "spring": 979
     }
-  }
+  },
+  "checksum": "40d4c8b231e4b3200261206bef4851fbd3d4c973a2eb2842cb4648c82ccd7060"
 }

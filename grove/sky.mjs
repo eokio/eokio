@@ -1,40 +1,47 @@
+import { migration, arc, lights } from './passage.mjs'
 import { W, colors, random, seq, round, floor, sqrt, sin, max, abs, glow, gradient } from './pixel.mjs'
 
-export function sky(p, { night, magic, dry, today }) {
+export function sky(p, { night, magic, dry, today, whale, phase, frost, terrain }) {
   const { rect: r, dot, oval: o, layer } = p
-  const rand = random(81)
+  const rand = random(terrain === undefined ? 81 : 1 + (terrain % 2147483646))
   const air = colors(
-    night
-      ? '101238 403577 995799 f39198 f6a98d'
-      : magic
-        ? '45358b 9469dc fbadcd ffd8b1 fdf0de'
-        : dry
-          ? '91527c f58869 ffc372 ffe09b fff3cb'
-          : today
-            ? '365592 709cc8 bbd7df f0d8d3 ffe8b9'
-            : '485fb8 7fc4e8 ffe8c3 ffb6a3 fff0cb',
+    whale
+      ? '131e52 4755a1 d578a3 ffb297 ffe6b3'
+      : night
+        ? '101238 403577 995799 f39198 f6a98d'
+        : magic
+          ? '45358b 9469dc fbadcd ffd8b1 fdf0de'
+          : dry
+            ? '91527c f58869 ffc372 ffe09b fff3cb'
+            : today
+              ? '365592 709cc8 bbd7df f0d8d3 ffe8b9'
+              : '485fb8 7fc4e8 ffe8c3 ffb6a3 fff0cb',
   )
   const clouds = colors(
-    night
-      ? '342c6a 574185 8b5999 c378a2 fba591'
-      : magic
-        ? '7757ab a472c6 f298c0 ffc2d7 ffe6ba'
-        : dry
-          ? '996085 d27275 f9a770 ffdb87 fff9d5'
-          : today
-            ? '52699c 7895bb a4c2d6 ccdde4 ffeada'
-            : '859bd3 b9c5ea f7cfc6 fff1cc fffff0',
+    whale
+      ? '282961 444a91 755aa5 b8719e ffba96'
+      : night
+        ? '342c6a 574185 8b5999 c378a2 fba591'
+        : magic
+          ? '7757ab a472c6 f298c0 ffc2d7 ffe6ba'
+          : dry
+            ? '996085 d27275 f9a770 ffdb87 fff9d5'
+            : today
+              ? '52699c 7895bb a4c2d6 ccdde4 ffeada'
+              : '859bd3 b9c5ea f7cfc6 fff1cc fffff0',
   )
   const ridges = colors(
-    night
-      ? '85518d 533e79 32295b 211f47'
-      : magic
-        ? 'c886b9 926db8 614b99 443871'
-        : dry
-          ? 'e49a70 b96a68 865171 483a63'
-          : today
-            ? '96afc8 6686ae 476891 314969'
-            : 'b0c9db 7ca6bf 5282a5 364c7d',
+    whale
+      ? 'a5669b 764c87 443875 292250'
+      : night
+        ? '85518d 533e79 32295b 211f47'
+        : magic
+          ? 'c886b9 926db8 614b99 443871'
+          : dry
+            ? 'e49a70 b96a68 865171 483a63'
+            : today
+              ? '96afc8 6686ae 476891 314969'
+              : 'b0c9db 7ca6bf 5282a5 364c7d',
   )
   const x = 375,
     y = 58
@@ -50,6 +57,7 @@ export function sky(p, { night, magic, dry, today }) {
     defs +
     '</defs><rect width="480" height="270" fill="url(#air)"/>' +
     glow(x, y, 159, 'light', night ? 0.29 : 0.93)
+  if (whale || frost) out += lights()
   if (night || magic) {
     for (let i = 0; i < 168; i++) {
       const u = rand(W),
@@ -61,9 +69,13 @@ export function sky(p, { night, magic, dry, today }) {
       }
     }
   }
-  o(x, y, 22, 22, night ? 'fffad5' : 'fff6c7')
-  o(x, y, 21, 21, 'ffffed')
-  if (night) o(x - 7, y - 6, 20, 20, '433c7c')
+  if (night) {
+    o(x, y, 22, 22, '504b8e')
+    arc(p, phase)
+  } else {
+    o(x, y, 22, 22, 'fff6c7')
+    o(x, y, 21, 21, 'ffffed')
+  }
   out += layer() + glow(x, y, 58, 'light', night ? 0.22 : 0.42)
   function bank(cx, base, w, h, depth) {
     const lumps = []
@@ -151,5 +163,5 @@ export function sky(p, { night, magic, dry, today }) {
       v = [53, 43, 48, 38, 29, 25][i]
     return `<path transform="translate(${u} ${v})" d="M-5 -2l3 0 2 2 2 -3h3l-3 1 -2 4 -2 -2z" fill="#${night ? 'ffdaae' : '414470'}"/>`
   })
-  return out + '<g class="birds">' + birds + '</g>'
+  return out + (whale ? migration() : '<g class="birds">' + birds + '</g>')
 }

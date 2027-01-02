@@ -1,9 +1,11 @@
+import { ocean, tide } from './sea.mjs'
 import { dateOf, dayOf } from './calendar.mjs'
 
 const cap = (n, max = 100) => Math.min(max, Math.max(0, Math.round(n * 100) / 100))
 export function seed() {
   return {
     day: 0,
+    sea: ocean(),
     commits: 0,
     today: 0,
     years: [],
@@ -22,10 +24,12 @@ export function seed() {
     events: {},
   }
 }
+const leapDays = (year) => Math.floor(year / 4) - Math.floor(year / 100) + Math.floor(year / 400)
+const anniversary = (years) => 1 + years * 365 + leapDays(2023 + years) - leapDays(2023)
 export function next(prev, commits, tokens = 0) {
   const s = { ...prev, day: prev.day + 1, events: { ...prev.events } }
   const mark = (key) => (s.events[key] ??= s.day)
-  if (s.day > 1 && dateOf(s.day).endsWith('-08-08')) {
+  if (s.day === anniversary(s.years.length + 1)) {
     s.years = [...s.years, s.annual]
     s.annual = 0
   }
@@ -63,6 +67,7 @@ export function next(prev, commits, tokens = 0) {
   if (s.events.west && s.commits >= 240 && s.day >= 300) mark('mill')
   if (s.events.mill && s.commits >= 500 && s.day >= 730) mark('spring')
   if (s.events.spring && s.commits >= 1000 && s.day >= 1460) mark('observatory')
+  s.sea = tide(prev.sea, s)
   return s
 }
 
@@ -72,11 +77,22 @@ export function replay(counts, end) {
   return states
 }
 
+export function rebuild(counts, end) {
+  let state = seed()
+  for (let d = 1; d <= end; d++) state = next(state, counts[dateOf(d)] ?? 0)
+  return state
+}
+
 export function resume(save, counts, end) {
   const from = dayOf(save.through)
-  if (save.version !== 1 || !Number.isInteger(from) || from < 1 || from !== save.state.day || end < from)
+  if (save.version !== 2 || !Number.isInteger(from) || from < 1 || from !== save.state.day || end < from)
     throw Error('Invalid date or save version')
+  for (const [date, value] of Object.entries(counts)) {
+    const day = dayOf(date)
+    if (!(day > from && day <= end && dateOf(day) === date && Number.isSafeInteger(value) && value > 0))
+      throw Error('Invalid update range or count')
+  }
   let state = save.state
   for (let d = from + 1; d <= end; d++) state = next(state, counts[dateOf(d)] ?? 0)
-  return { version: 1, through: dateOf(end), counts: { ...save.counts, ...counts }, state }
+  return { version: 2, through: dateOf(end), counts: { ...save.counts, ...counts }, state }
 }

@@ -3,18 +3,20 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { activity } from './activity.mjs'
 import { dateOf, dayOf } from './calendar.mjs'
-import { replay, resume, next, seed } from './life.mjs'
+import { replay, resume, next, seed, rebuild } from './life.mjs'
+import { pack, restore } from './snapshot.mjs'
 import { paint } from './paint.mjs'
 
 const get = (name) => readFileSync(new URL(name, import.meta.url), 'utf8')
 const saved = JSON.parse(get('world.json'))
 const end = dayOf(saved.through)
-const states = replay(saved.counts, end)
+const states = replay(saved.counts, 1243)
 
 test('the picture and save replay from account creation', () => {
   assert.equal(dateOf(1), '2023-08-08')
   assert.equal(dateOf(dayOf('2024-02-29')), '2024-02-29')
-  assert.deepEqual(states.at(-1), saved.state)
+  assert.deepEqual(rebuild(saved.counts, end), saved.state)
+  assert.deepEqual(pack(saved), saved)
   assert.equal(paint(saved.state) + '\n', get('grove.svg'))
   assert.deepEqual(states[1243].years, [273, 59, 262])
   assert.equal(states[1243].commits, 697)
@@ -25,9 +27,9 @@ test('a missed year catches up once and cannot go backwards', () => {
   const entries = Object.entries(saved.counts)
   const before = Object.fromEntries(entries.filter(([date]) => dayOf(date) <= d))
   const gap = Object.fromEntries(entries.filter(([date]) => dayOf(date) > d))
-  const checkpoint = { version: 1, through: dateOf(d), counts: before, state: states[d] }
-  assert.deepEqual(resume(JSON.parse(JSON.stringify(checkpoint)), gap, end), saved)
-  assert.deepEqual(resume(saved, {}, end), saved)
+  const checkpoint = { version: 2, through: dateOf(d), counts: before, state: rebuild(before, d) }
+  assert.deepEqual(pack(resume(JSON.parse(JSON.stringify(checkpoint)), gap, end)), saved)
+  assert.deepEqual(pack(resume(saved, {}, end)), saved)
   assert.throws(() => resume(saved, {}, end - 1))
 })
 
@@ -112,4 +114,65 @@ test('the artwork follows the saved milestones and weather without changing hist
     assert.match(svg, /prefers-reduced-motion/)
   }
   assert.deepEqual(latest, original)
+})
+
+test('original saves upgrade without losing history and damaged saves stop', () => {
+  const { sea, ...legacy } = states[1243]
+  const counts = Object.fromEntries(Object.entries(saved.counts).filter(([d]) => dayOf(d) <= 1243))
+  const original = { version: 1, through: dateOf(1243), counts, state: legacy }
+  const migrated = restore(original, 1243)
+  assert.equal(migrated.version, 2)
+  assert.deepEqual(migrated.state.sea, sea)
+  assert.deepEqual(migrated.state, states[1243])
+  assert.deepEqual(restore(JSON.parse(JSON.stringify(migrated)), 1243), migrated)
+  assert.throws(() => restore({ ...original, state: { ...legacy, commits: 0 } }, 1243))
+  assert.throws(() => restore({ ...migrated, counts: {} }, 1243))
+  assert.throws(() => restore({ ...migrated, state: { ...migrated.state, water: 0 } }, 1243))
+  assert.throws(() => restore({ ...migrated, version: 3 }, 1243))
+  assert.throws(() => resume(migrated, { [dateOf(1243)]: 1 }, 1244))
+})
+
+test('all islands are accounted for after a millennium, including a long absence', () => {
+  const start = states[1243]
+  for (const quiet of [false, true]) {
+    let s = start
+    let century
+    for (let i = 1; i <= 365242; i++) {
+      s = next(s, !quiet && i % 365 < 174 && i % 5 === 0 ? 5 : 0)
+      if (i === 36524) century = s
+      if (i % 365 === 0) {
+        const { born, lost, joined, islands } = s.sea
+        assert.equal(born, lost + joined + islands.length)
+        assert.equal(new Set(islands.map((a) => a.id)).size, islands.length)
+        assert.ok(
+          islands.every(
+            (a) => a.mass > 0 && a.herd >= 0 && a.water >= 0 && a.water <= 100 && a.parent < a.id,
+          ),
+        )
+      }
+    }
+    assert.equal(s.years.length, start.years.length + 1000)
+    assert.equal(s.sea.islands.length, s.sea.born - s.sea.lost - s.sea.joined)
+    assert.ok(s.sea.born > century.sea.born && s.sea.lost > century.sea.lost)
+    assert.notEqual(s.sea.ancestry, century.sea.ancestry)
+    if (quiet) assert.equal(s.commits, start.commits)
+    else assert.ok(s.sea.ruins > century.sea.ruins && s.sea.migrants > century.sea.migrants)
+    const reread = JSON.parse(JSON.stringify(s))
+    assert.deepEqual(next(s, 3), next(reread, 3))
+    assert.notEqual(paint(s), paint(century))
+  }
+})
+
+test('different habitats render from the same snapshot without modifying it', () => {
+  const s = states[1243]
+  const before = structuredClone(s)
+  const pictures = s.sea.islands.map((a) => paint(s, a))
+  assert.ok(pictures.length > 1)
+  assert.equal(new Set(pictures).size, pictures.length)
+  assert.match(paint(s), /class="pod"/)
+  for (const svg of pictures) {
+    assert.match(svg, /prefers-reduced-motion/)
+    assert.doesNotMatch(svg, /undefined|NaN|Infinity|<script|<image|<foreignObject|href=/)
+  }
+  assert.deepEqual(s, before)
 })

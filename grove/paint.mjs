@@ -1,16 +1,23 @@
+import { frontier } from './frontier.mjs'
+import { season, focus } from './sea.mjs'
 import { lanterns, rabbits, particles, animation } from './creatures.mjs'
 import { village } from './village.mjs'
 import { tree } from './tree.mjs'
 import { canvas, seq, colors, random, glow, round, max, min, abs, sin, sqrt, PI } from './pixel.mjs'
 import { sky } from './sky.mjs'
-export function paint(s) {
+export function paint(s, view = focus(s)) {
   const p = canvas()
   const { line: l, dot, oval: o, rect: r, poly, layer } = p
   const e = s.events
-  const night = s.dry >= 90,
-    dry = s.water < 12,
+  const cycle = season(s.day)
+  const whale = s.sea.whale > 0 && !view
+  const frost = cycle === 3 && !s.aurora
+  const phase = (s.day % 29.53) / 29.53
+  const night =
+      (view ? view.water === 0 || view.type === 2 || view.type === 3 : s.dry >= 90) || whale || frost,
+    dry = (view?.water ?? s.water) < 12,
     magic = s.aurora > 0
-  const weather = { night, dry, magic, today: s.today }
+  const weather = { night, dry, magic, today: s.today, whale, phase, frost, cycle, terrain: view?.gene }
   const age = min(1, s.wood * 0.0043 + sqrt(s.day) * 0.0076)
   const main = 62 + round(72 * age)
   const x = 235,
@@ -18,13 +25,17 @@ export function paint(s) {
   let out = sky(p, weather)
   let detail = ''
   const grass = colors(
-    night
-      ? '162344 233661 334785 4d62a1 827cc0 baa8ff ffd6aa'
-      : dry
-        ? '452c4a 752f43 ad4931 e57229 f9af34 ffce5c fff39f'
-        : magic
-          ? '14204e 133969 135d83 218e97 2dc0ae 82e6ba fffbbb'
-          : '152b47 145054 1c7560 479348 86bf42 cdda4a fff68b',
+    whale
+      ? '121c47 153761 175a74 287f7e 50ae89 a3d973 fde173'
+      : frost
+        ? '202753 323a6b 476399 7093c6 a8cfee d7f3ff fefdfa'
+        : night
+          ? '162344 233661 334785 4d62a1 827cc0 baa8ff ffd6aa'
+          : dry
+            ? '452c4a 752f43 ad4931 e57229 f9af34 ffce5c fff39f'
+            : magic
+              ? '14204e 133969 135d83 218e97 2dc0ae 82e6ba fffbbb'
+              : '152b47 145054 1c7560 479348 86bf42 cdda4a fff68b',
   )
   const stone = colors(
     night ? '16162f 202045 302954 4c3970 6c5397 b887b4' : '211d3e 30284a 493553 70465b aa6261 e49b76',
@@ -133,7 +144,13 @@ export function paint(s) {
   }
   function fall(a, b, w, height, seed) {
     const q = random(seed)
-    const water = colors(night ? '4b509c 568ad0 72c2ec c0e9ff' : '2985ab 3ebdda 80eee7 f2fff4')
+    const water = colors(
+      whale
+        ? '2046ac 157dcd 28cddd 95fcff'
+        : night
+          ? '4b509c 568ad0 72c2ec c0e9ff'
+          : '2985ab 3ebdda 80eee7 f2fff4',
+    )
     for (let k = 0; k < w; k++) {
       const idx = k === 0 || k === w - 1 ? 1 : q(3) + 1
       const h = height - q(round(height * 0.3))
@@ -169,6 +186,10 @@ export function paint(s) {
     }
   }
   const homes = village(p, s, night, grass, shrub)
+  if (view) {
+    const scenery = frontier(p, view, weather, { island, fall, shrub, meadow, homes, bridge, stone })
+    return frame(out + scenery + detail + particles(s, night, magic, age))
+  }
   if (e.spring) {
     island(352, 104, 16, 5, 16)
     shrub(347, 99, 5)
@@ -254,7 +275,7 @@ export function paint(s) {
     rabbits(s, magic, main) +
     particles(s, night, magic, age)
   out += layer()
-  out += detail + animation
+  out += detail
   if (s.water) {
     for (const [u, v, k] of [
       [192, 270, 18],
@@ -276,5 +297,8 @@ export function paint(s) {
       '<path d="M347 61L231 170 296 163 387 57Z M376 71L314 167 334 166 390 60Z" fill="#fff1ab" opacity=".072"/>'
     out += glow(376, 58, 100, 'light', 0.28)
   }
-  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 270">' + out + '</svg>'
+  return frame(out)
+}
+function frame(out) {
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 270">' + out + animation + '</svg>'
 }
