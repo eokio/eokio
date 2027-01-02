@@ -3,7 +3,8 @@ import { season, focus } from './sea.mjs'
 import { lanterns, rabbits, particles, animation } from './creatures.mjs'
 import { village } from './village.mjs'
 import { tree } from './tree.mjs'
-import { canvas, seq, colors, random, glow, round, max, min, abs, sin, sqrt, PI } from './pixel.mjs'
+import { canvas, seq, colors, random, glow, group, round, max, min, abs, sin, sqrt, PI } from './pixel.mjs'
+import { perch, statue } from './keeper.mjs'
 import { sky } from './sky.mjs'
 export function weatherFor(s, view) {
   const cycle = season(s.day)
@@ -254,7 +255,7 @@ export function paint(s, view = focus(s), bounds) {
   }
   out += layer()
   detail += tree(p, s, age, weather)
-  if (e.cottage) homes.cottage(x - main + 37, 170)
+  if (e.cottage) homes.cottage(min(179, x - main + 37), 170)
   if (e.mill) homes.cottage(x + main - 40, 166, true)
   for (const side of [-1, 1]) {
     const center = x + side * (main - 14)
@@ -279,7 +280,7 @@ export function paint(s, view = focus(s), bounds) {
     rabbits(s, magic, main) +
     particles(s, night, magic, age)
   out += layer()
-  out += detail
+  out += detail + group(perch.x, perch.y, statue(s, night))
   if (s.water) {
     for (const [u, v, k] of [
       [192, 270, 18],

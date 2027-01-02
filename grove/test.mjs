@@ -6,6 +6,7 @@ import { dateOf, dayOf } from './calendar.mjs'
 import { replay, resume, next, seed, rebuild } from './life.mjs'
 import { pack, restore } from './snapshot.mjs'
 import { paint } from './paint.mjs'
+import { statue } from './keeper.mjs'
 
 const get = (name) => readFileSync(new URL(name, import.meta.url), 'utf8')
 const saved = JSON.parse(get('world.json'))
@@ -20,6 +21,24 @@ test('the picture and save replay from account creation', () => {
   assert.equal(paint(saved.state) + '\n', get('grove.svg'))
   assert.deepEqual(states[1243].years, [273, 59, 262])
   assert.equal(states[1243].commits, 697)
+})
+
+test('the Keeper ages on Home Island and the crystal only lights up on active days', () => {
+  const s = states[1243]
+  assert.match(paint(s, null), /id="keeper-stone"/)
+  assert.doesNotMatch(paint(s, s.sea.islands[0]), /id="keeper-stone"/)
+  const stone = (changes) => statue({ ...states[1], ...changes }, true)
+  assert.doesNotMatch(stone({ today: 0 }), /class="keeper-light"/)
+  assert.match(stone({ today: 1 }), /class="keeper-light"/)
+  assert.notEqual(stone({ today: 1 }), stone({ today: 82 }))
+  assert.notEqual(stone({ dry: 89 }), stone({ dry: 90 }))
+  assert.notEqual(stone({ revivals: 1 }), stone({ revivals: 2 }))
+  assert.notEqual(stone({ years: [] }), stone({ years: [273] }))
+  assert.equal(stone({ commits: 0 }), stone({ commits: 99 }))
+  for (const n of [100, 1000, 10000]) {
+    assert.notEqual(stone({ commits: n }), stone({ commits: n - 1 }))
+    assert.notEqual(stone({ commits: n }), stone({ commits: 0 }))
+  }
 })
 
 test('a missed year catches up once and cannot go backwards', () => {

@@ -40,10 +40,10 @@ export function rabbits(s, magic, main) {
     [280, 171],
     [172, 174],
     [305, 184],
-    [215, 171],
+    [182, 190],
     [294, 166],
     [s.events.mill ? 403 : 312, s.events.mill ? 149 : 165],
-    [207, 191],
+    [161, 182],
     [s.events.west ? 72 : 152, s.events.west ? 128 : 179],
     [276, 190],
   ]
@@ -104,6 +104,7 @@ export const animation = `<style>
 .hover{animation:hover 4s ease-in-out infinite}
 .petal{animation:petal 9s linear infinite}
 .hop{animation:hop 12s steps(12) infinite}
+.keeper-light{animation:pulse 3s ease-in-out infinite}
 .pulse{animation:pulse 4s ease-in-out infinite}
 .light{animation:light 6s ease-in-out infinite}
 .rain{animation:rain 1.2s linear infinite}
