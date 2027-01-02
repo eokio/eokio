@@ -261,9 +261,9 @@ nav {
   grid-area: date;
   justify-self: end;
   text-align: right;
-  position: relative;
 }
 label {
+  position: relative;
   min-height: 26px;
   font-size: 16px;
   font-weight: 550;
@@ -328,6 +328,7 @@ option {
   --knob: 16px;
 }
 .rail {
+  position: relative;
   width: 100%;
   margin: 0 8px;
   height: 4px;
@@ -335,17 +336,40 @@ option {
   background: linear-gradient(to right, var(--gold) var(--pos), #fff5 var(--pos));
   box-shadow: 0 1px 3px #2d244538;
 }
-#marks {
-  position: relative;
-}
-#marks i {
+#density {
   position: absolute;
-  top: 2px;
-  width: 7px;
-  height: 7px;
-  background: #714b65;
-  border: 1px solid var(--gold);
-  transform: translate(-50%, -50%) rotate(45deg);
+  bottom: 4px;
+  display: block;
+  width: 100%;
+  height: 14px;
+  overflow: visible;
+  stroke: var(--gold);
+  stroke-width: 2;
+  opacity: 0.9;
+}
+#zoom {
+  position: relative;
+  margin-left: auto;
+  gap: 5px;
+  min-height: 0;
+  font-size: 13px;
+}
+#zoom:disabled svg,
+#zoom[data-reset='true'] path:last-child {
+  display: none;
+}
+#zoom svg {
+  width: 14px;
+  height: 14px;
+}
+#zoom:hover,
+#zoom[data-reset='true'],
+.zoomed #density {
+  color: #97f6ff;
+  stroke: #97f6ff;
+}
+.zoomed .rail {
+  background: linear-gradient(to right, #97f6ff var(--pos), #fff5 var(--pos));
 }
 #day {
   appearance: none;
@@ -373,14 +397,14 @@ option {
 }
 #tip {
   position: absolute;
-  bottom: 36px;
+  bottom: calc(100% + 76px);
   padding: 7px 12px;
   background: #22223bf2;
   border-radius: 15px;
   font-size: 13px;
   text-align: center;
   max-width: 100%;
-  width: max-content;
+  width: min(196px, 100%);
   pointer-events: none;
   transform: translateX(-50%);
 }
@@ -747,6 +771,13 @@ h2 {
   #play {
     min-width: 42px;
     min-height: 42px;
+  }
+  #tip {
+    bottom: calc(100% + 56px);
+  }
+  #density {
+    transform: scaleY(0.72);
+    transform-origin: bottom;
   }
   #track {
     height: 27px;

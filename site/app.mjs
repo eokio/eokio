@@ -3,6 +3,7 @@ import { loadScene, present } from './scenes.mjs'
 import { habitats, seasons, season, focus } from '../grove/sea.mjs'
 import { frame, locate, name, link } from './archive.mjs'
 import { viewport } from './viewport.mjs'
+import { timeline } from './timeline.mjs'
 import { panel, position } from './keeper.mjs'
 import { sprite } from './sprite.mjs'
 
@@ -13,7 +14,6 @@ const dialog = document.querySelector('dialog')
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 const fmt = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' })
 const stamp = (d) => fmt.format(new Date(dateOf(d)))
-const pct = (d) => ((d - 1) / Math.max(1, end - 1)) * 100 + '%'
 const initial = locate(book, location.search)
 let current,
   pending,
@@ -23,18 +23,7 @@ let current,
 $('logo').innerHTML = sprite(0)
 $('date').min = dateOf(1)
 $('date').max = dateOf(end)
-$('day').max = end
-const marks = []
-let lastMark = 0
-for (const day of Object.values(book.events)) {
-  if (day - lastMark < end / 16) continue
-  const title = book.stories.find((a) => a.day === day && a.id === 0).title
-  marks.push({ day, title })
-  const mark = document.createElement('i')
-  mark.style.left = pct(day)
-  $('marks').append(mark)
-  lastMark = day
-}
+const moveThumb = timeline(book, stamp, pause)
 
 function transport(active) {
   playing = active
@@ -57,15 +46,11 @@ function updateAddress(day, id) {
 }
 
 let rendering = false
-let dragging = false
-let previewAt = 0
-let previewTimer
-let settle
+let dragIsland
 
 function show(day, id, { update = true, scrub = false, instant = false } = {}) {
   clearTimeout(timer)
   if (update) clearTimeout(addressTimer)
-  clearTimeout(settle)
   day = Math.max(1, Math.min(end, day))
   if (!playing) moveThumb(day)
   const state = frame(book, day)
@@ -79,16 +64,7 @@ function show(day, id, { update = true, scrub = false, instant = false } = {}) {
     instant,
     still: reduced.matches || scrub || (playing && day !== end),
   }
-  if (scrub && !dragging) settle = setTimeout(() => show(day, id), 125)
-  scheduleRender()
-}
-
-function scheduleRender() {
-  if (rendering) return
-  clearTimeout(previewTimer)
-  const delay = previewAt - performance.now()
-  if (pending.scrub && delay > 0) previewTimer = setTimeout(renderLatest, delay)
-  else renderLatest()
+  if (!rendering) renderLatest()
 }
 
 async function renderLatest() {
@@ -97,7 +73,6 @@ async function renderLatest() {
   const width = art.clientWidth
   const height = art.clientHeight
   const started = performance.now()
-  if (view.scrub) previewAt = started + 1000 / 12
   try {
     const scene = await loadScene({ ...view, bounds: viewport(width, height) })
     if (width !== art.clientWidth || height !== art.clientHeight) {
@@ -114,7 +89,7 @@ async function renderLatest() {
   } finally {
     rendering = false
   }
-  if (pending !== view) scheduleRender()
+  if (pending !== view) renderLatest()
   else if (playing) timer = setTimeout(advance, Math.max(0, 125 - (performance.now() - started)))
 }
 
@@ -124,7 +99,7 @@ function display(view, { img, night }, width, height) {
   const travel = id !== current?.id
   const center = resized || travel || day === 1 || day === end
   let duration = travel ? 250 : 160
-  if (playing || scrub) duration = playing ? 100 : 75
+  if (playing || scrub) duration = playing ? 100 : 0
   if (view.instant || resized || reduced.matches || (current?.day === day && !travel)) duration = 0
   img.alt = `${name(id)} on ${stamp(day)}, ${seasons[season(day)]}${state.sea.whale && !id ? ', with a sky whale' : ''}`
   present(art, img, duration, center)
@@ -160,12 +135,6 @@ function display(view, { img, night }, width, height) {
   if (update && !playing && !scrub) updateAddress(day, id)
 }
 
-function moveThumb(day) {
-  if ($('day').valueAsNumber !== day) $('day').value = day
-  $('day').setAttribute('aria-valuetext', stamp(day))
-  $('track').style.setProperty('--pos', pct(day))
-}
-
 function pause() {
   if (!playing) return
   transport(false)
@@ -196,45 +165,24 @@ $('date').oninput = (e) => {
 $('date').onblur = () => {
   $('date').value = dateOf(pending.day)
 }
-function nearest(day) {
-  const margin = Math.min(0.028, 10 / $('day').clientWidth)
-  return marks.find((mark) => Math.abs(day - mark.day) / end < margin)
-}
 $('day').onpointerdown = () => {
-  dragging = true
   pause()
+  dragIsland = pending.id
 }
 $('day').oninput = (e) => {
-  const day = Number(e.target.value)
-  if (playing) transport(false)
-  show(day, pending.id, { scrub: true })
+  const day = e.target.valueAsNumber
+  if (dragIsland !== undefined) show(day, dragIsland, { scrub: true })
+  else go(day)
 }
-window.addEventListener('pointerup', () => {
-  if (dragging && pending.scrub) {
-    const mark = nearest(pending.day)
-    if (mark) go(mark.day, 0)
-    else go(pending.day)
-  }
-  dragging = false
-})
-window.addEventListener('pointercancel', () => {
-  if (dragging && pending.scrub) go(pending.day)
-  dragging = false
-  $('tip').hidden = true
-})
-$('day').onpointermove = (e) => {
-  const { left, width } = $('day').getBoundingClientRect()
-  const p = Math.max(0, Math.min(1, (e.clientX - left - 7) / (width - 14)))
-  const day = Math.round(p * (end - 1)) + 1
-  const near = nearest(day)
-  $('tip').textContent = near ? near.title + ' · ' + stamp(near.day) : stamp(day)
-  $('tip').hidden = false
-  const edge = $('tip').offsetWidth / 2
-  $('tip').style.left = Math.max(edge, Math.min(width - edge, p * width)) + 'px'
-}
-$('day').onpointerleave = $('day').onpointerup = () => {
+function release() {
+  if (dragIsland === undefined) return
+  dragIsland = undefined
+  if (pending.scrub) go(pending.day)
   $('tip').hidden = true
 }
+window.addEventListener('pointerup', release)
+window.addEventListener('pointercancel', release)
+window.addEventListener('blur', release)
 reduced.onchange = () => show(pending.day, pending.id, { update: false })
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) pause()
@@ -261,11 +209,9 @@ $('landscape').onkeydown = (e) => {
     expand()
   }
 }
-let resizing
 new ResizeObserver(() => {
-  clearTimeout(resizing)
   if (lastWidth && (art.clientWidth !== lastWidth || art.clientHeight !== lastHeight)) {
-    resizing = setTimeout(() => show(pending.day, pending.id, { update: false }), 90)
+    show(pending.day, pending.id, { update: false })
   }
 }).observe(art)
 for (const surface of document.querySelectorAll('.glass')) {

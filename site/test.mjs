@@ -9,6 +9,7 @@ import { record } from './record.mjs'
 import { position, totals } from './keeper.mjs'
 import { frame, locate, link } from './archive.mjs'
 import { render } from './render.mjs'
+import { density, windowAt } from './timeline.mjs'
 import { viewport } from './viewport.mjs'
 
 const save = JSON.parse(readFileSync(new URL('../grove/world.json', import.meta.url)))
@@ -146,5 +147,29 @@ test('scrubbing pauses motion without changing the selected island or the final 
       await preview.blob.text(),
       artwork.replace('</style>', '*{animation:none!important}</style>'),
     )
+  }
+})
+
+test('timeline bins preserve all commits at every zoom and include both endpoints', () => {
+  for (const [first, last] of [[1, 1], [1, end], [900, 978], [978, 979], [979, end]]) {
+    const counts = book.days.slice(first, last + 1).map(([today]) => today)
+    const sum = (a, b) => a + b
+    for (const width of [1, 288, 706, 2048]) {
+      const bins = density(book, { first, last }, width)
+      assert.equal(bins.reduce(sum, 0), counts.reduce(sum, 0))
+      if (width >= counts.length * 3) assert.deepEqual(bins, counts)
+    }
+  }
+})
+
+test('zoom stays anchored to the selected day even across centuries', () => {
+  for (const length of [1, 1243, 365243]) {
+    for (const day of [1, Math.ceil(length / 2), length]) {
+      for (const size of [1, 31, 365, 36524]) {
+        const { first, last } = windowAt(day, length, size)
+        assert.ok(first >= 1 && first <= day && last >= day && last <= length)
+        assert.equal(last - first + 1, Math.min(size, length))
+      }
+    }
   }
 })

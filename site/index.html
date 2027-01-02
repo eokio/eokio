@@ -73,10 +73,14 @@
               <path d="M3 10h18M8 3v4m8-4v4" /></svg
             ><span id="stamp"></span
             ><input id="date" type="date" aria-label="Jump to date" /></label
-          ><span id="age"></span>
+          >
+          <button id="zoom" aria-label="Zoom in around this day">
+            <span id="age"></span>
+            <svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M7 10h6"/><path d="M10 7v6"/></svg>
+          </button>
         </div>
         <div id="track">
-          <div class="rail"><div id="marks"></div></div>
+          <div class="rail"><svg id="density" aria-hidden="true"><path/></svg></div>
           <input type="range" id="day" aria-label="Day in the archive" min="1" />
           <output for="day" id="tip" hidden></output>
         </div>
