@@ -1,6 +1,8 @@
 name: Grow the island
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
   schedule:
     - cron: '19 1 * * *'
@@ -9,26 +11,50 @@ concurrency:
   group: grove
   cancel-in-progress: false
 
-permissions:
-  contents: write
-
 jobs:
   update:
-    if: github.repository == 'eokio/eokio'
+    if: github.repository == 'eokio/eokio' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: main
-      - run: node --test grove/test.mjs
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci --prefix site --ignore-scripts --no-audit --no-fund
       - run: node grove/daily.mjs
+        if: github.event_name != 'push'
         env:
           GH_TOKEN: ${{ github.token }}
-      - run: |
+      - run: node --test grove/test.mjs site/test.mjs
+      - run: node site/build.mjs
+      - if: github.event_name != 'push'
+        run: |
           git add -- grove/world.json grove/grove.svg
           git diff --cached --quiet && exit 0
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit -m 'docs: grow the island'
           git push origin HEAD:main
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site/dist
+
+  publish:
+    needs: update
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v5
+        id: deployment
