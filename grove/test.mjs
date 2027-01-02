@@ -9,6 +9,7 @@ import { constellation, comet } from './celestial.mjs'
 import { canvas } from './pixel.mjs'
 import { paint } from './paint.mjs'
 import { statue } from './keeper.mjs'
+import { describe, signature } from './signature.mjs'
 
 const get = (name) => readFileSync(new URL(name, import.meta.url), 'utf8')
 const saved = JSON.parse(get('world.json'))
@@ -36,11 +37,40 @@ test('the Keeper ages on Home Island and the crystal only lights up on active da
   assert.notEqual(stone({ dry: 89 }), stone({ dry: 90 }))
   assert.notEqual(stone({ revivals: 1 }), stone({ revivals: 2 }))
   assert.notEqual(stone({ years: [] }), stone({ years: [273] }))
-  assert.equal(stone({ commits: 0 }), stone({ commits: 99 }))
+  const pedestal = (commits) => stone({ commits }).split('<g id="engraving"')[0]
+  assert.equal(pedestal(0), pedestal(99))
   for (const n of [100, 1000, 10000]) {
-    assert.notEqual(stone({ commits: n }), stone({ commits: n - 1 }))
-    assert.notEqual(stone({ commits: n }), stone({ commits: 0 }))
+    assert.notEqual(pedestal(n), pedestal(n - 1))
+    assert.notEqual(pedestal(n), pedestal(0))
   }
+})
+
+test('the profile shows the total on every island and dates gains to the saved UTC day', () => {
+  const quiet = paint(states[1243])
+  assert.match(quiet, /697<\/tspan> commits/)
+  assert.match(quiet, /id="engraving" aria-label="697 commits"/)
+  assert.doesNotMatch(quiet, />\+0| · Jan 1/)
+  const active = states[978]
+  for (const view of [null, ...active.sea.islands]) {
+    const art = paint(active, view)
+    assert.match(art, /480<\/tspan> commits/)
+    assert.match(art, /\+82 · Apr 11/)
+    assert.equal(art.match(/Explore Grove/g).length, 1)
+    assert.equal(art.includes('id="engraving"'), !view)
+  }
+  assert.match(signature({ ...active, commits: 1, today: 1 }, false), /1<\/tspan> commit</)
+  assert.match(signature({ ...active, commits: 12345678 }, true), /12,345,678/)
+})
+
+test('the daily image description tracks the picture without rewriting other content', () => {
+  const readme = get('../README.md')
+  assert.equal(describe(readme, saved.state), readme)
+  const extra = '<img src="another.svg" alt="Keep me">'
+  const active = describe(extra + readme, states[978])
+  assert.ok(active.startsWith(extra))
+  assert.match(active, /480 public commits through 2026-04-11, including 82 that day/)
+  assert.equal(describe(active, saved.state), extra + readme)
+  assert.throws(() => describe(extra, saved.state), /Missing Grove/)
 })
 
 test('a missed year catches up once and cannot go backwards', () => {

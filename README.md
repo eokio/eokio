@@ -1,3 +1,3 @@
 <a href="https://eokio.github.io/eokio/" title="Explore the days behind this forest">
-  <img src="grove/grove.svg" width="840" alt="Grove, a floating forest that grows with my public commits. Meet the Keeper, a stone rabbit holding a crystal. Explore Grove’s history and public commit totals.">
+  <img src="grove/grove.svg" width="840" alt="Explore Grove’s history. A floating forest grown from 697 public commits through 2027-01-01.">
 </a>

@@ -37,13 +37,13 @@ export function panel(book, day, stamp) {
   const { today, year, annual, commits, active } = totals(book, day)
   const metric = (label, n) => `<div><dt>${label}</dt><dd>${number.format(n)}</dd></div>`
   return `<div class="lore"><div class="shrine">
-    <svg class="portrait sprite" aria-hidden="true" viewBox="-48 -53 96 61">
+    <svg class="portrait sprite" aria-hidden="true" viewBox="-48 -53 96 65">
     <defs><radialGradient id="fire"><stop stop-color="#fff999"/><stop offset="1" stop-color="#ff7d26" stop-opacity="0"/></radialGradient></defs>
     <g fill="#ffe5ad"><path d="M-30-33v6m-2-3h5M28-37v5m-2-3h4M22-14v4m-2-2h4M-22-18v3m-1-2h3" stroke="#ffe5ad" stroke-width=".8"/>
     <path d="M-24-41h1v1h-1zM-39-18h1v1h-1zM-20-26h1v1h-1zM18-30h1v1h-1zM36-19h1v1h-1zM-14-38h1v1h-1zM22-44h1v1h-1z"/></g>
-    <ellipse cy="2" rx="26" ry="3" fill="#24203e" opacity=".55"/>
-    <path fill="#337771" d="M-24 0h5v-3h2v2h3v-1h26v-2h5v-2h2v4h5v2h4v1H16v2h-30v-1h-10z"/>
-    <path fill="#ace7a4" d="M-16-3h3v2h-3zM16-4h3v2h-3zM20 0h2v1h-2zM-21 0h2v1h-2z"/>
+    <ellipse cy="7" rx="26" ry="3" fill="#24203e" opacity=".55"/>
+    <g transform="translate(0 5)"><path fill="#337771" d="M-24 0h5v-3h2v2h3v-1h26v-2h5v-2h2v4h5v2h4v1H16v2h-30v-1h-10z"/>
+    <path fill="#ace7a4" d="M-16-3h3v2h-3zM16-4h3v2h-3zM20 0h2v1h-2zM-21 0h2v1h-2z"/></g>
     ${statue(s, true)}</svg>
   </div>
   <h2 id="keeper-title">The Keeper</h2>

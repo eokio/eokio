@@ -139,7 +139,8 @@ test('the full-screen scene expands beyond the profile without cropping the cent
     for (const view of [null, state.sea.islands[0]]) {
       const svg = paint(state, view, bounds)
       assert.ok(svg.includes(`viewBox="${left} ${top} ${width} ${height}"`))
-      assert.doesNotMatch(svg, /NaN|undefined|Infinity/)
+      assert.doesNotMatch(svg, /NaN|undefined|Infinity|id="signature"|Explore Grove/)
+      assert.equal(svg.includes('id="engraving"'), !view)
     }
   }
 })

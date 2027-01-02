@@ -58,8 +58,32 @@ function shrine(s) {
   </g>`
 }
 
+const numerals = [
+  'M0 0h3v5H0ZM1 1v3h1V1Z',
+  'M1 0h1v4h1v1H0V4h1V2H0V1h1Z',
+  'M0 0h3v3H1v1h2v1H0V2h2V1H0Z',
+  'M0 0h3v5H0V4h2V3H1V2h1V1H0Z',
+  'M0 0h1v2h1V0h1v5H2V3H0Z',
+  'M0 0h3v1H1v1h2v3H0V4h2V3H0Z',
+  'M0 0h3v1H1v1h2v3H0ZM1 3v1h1V3Z',
+  'M0 0h3v2H2v3H1V2h1V1H0Z',
+  'M0 0h3v5H0ZM1 1v1h1V1ZM1 3v1h1V3Z',
+  'M0 0h3v5H0V4h2V3H0ZM1 1v1h1V1Z',
+]
+
+function engraving(commits, lit) {
+  const digits = String(commits)
+  const width = digits.length * 4 - 1
+  const scale = Math.min(1.4, 24 / width)
+  const marks = seq(
+    digits.length,
+    (i) => `<path transform="translate(${i * 4})" d="${numerals[digits[i]]}"/>`,
+  )
+  return `<g id="engraving" aria-label="${digits} ${commits === 1 ? 'commit' : 'commits'}" fill-rule="evenodd" fill="${lit ? '#b5fffb' : '#ffe3a1'}" transform="translate(0.5 -3) scale(${scale} 1.3) translate(${-width / 2} 0)">${marks}</g>`
+}
+
 export function statue(s, night) {
-  const p = canvas({ left: -18, top: -43, width: 36, height: 47 })
+  const p = canvas({ left: -18, top: -43, width: 36, height: 51 })
   const { rect, dot, line, oval, poly, layer } = p
   const stone = night
     ? '202044 35305b 4b5082 717da2 a2b1ca d4dfdf fff0cc eaa750'
@@ -69,20 +93,21 @@ export function statue(s, night) {
   for (const [y, row] of carving.entries()) {
     for (const [x, c] of [...row].entries()) if (palette[c]) dot(x - 12, y - 40, palette[c])
   }
-  rect(-11, -6, 23, 7, palette['#'])
-  rect(-13, -5, 27, 2, palette['#'])
-  rect(-12, -5, 25, 1, palette[5])
-  rect(-10, -4, 21, 4, palette[2])
-  rect(-11, 0, 23, 1, palette[3])
-  rect(-12, 1, 25, 1, palette['#'])
+  rect(-15, -5, 31, 11, palette['#'])
+  rect(-16, -5, 33, 2, palette['#'])
+  rect(-15, -5, 31, 1, palette[5])
+  rect(-14, -4, 29, 9, palette[2])
+  rect(-13, -3, 27, 7, palette[1])
+  rect(-16, 5, 33, 2, palette['#'])
+  rect(-15, 5, 31, 1, palette[3])
   const marks = Math.floor(s.commits / 100) % 10
   const gilding = ['79e5ff', 'fcb1de', 'ffe490', '89e8aa']
   if (s.commits >= 1000) {
     const color = gilding[(Math.floor(s.commits / 1000) - 1) % gilding.length]
-    rect(-9, 0, 19, 1, color)
-    for (const x of [-10, 10]) rect(x, -4, 1, 4, color)
+    rect(-14, -4, 29, 1, color)
+    for (const x of [-14, 14]) rect(x, -4, 1, 9, color)
   }
-  for (let i = 0; i < 9; i++) rect(i * 2 - 8, -3, 1, 2, i < marks ? 'ffd47b' : palette[1])
+  for (let i = 0; i < 9; i++) rect(i * 2 - 8, 4, 1, 1, i < marks ? 'ffd47b' : palette[1])
   const cracks = [
     [
       [-10, -20],
@@ -118,7 +143,7 @@ export function statue(s, night) {
     rect(x - 1, y - 2, 2, 1, 'b3e577')
     rect(x + w - 2, y, 1, 3, '478556')
   }
-  moss(-10, 0, 3)
+  moss(-14, 4, 3)
   if (s.years.length) moss(-7, -29, 4)
   if (s.years.length >= 2) moss(10, -5, 4)
   if (s.years.length >= 3) moss(-11, -5, 4)
@@ -155,7 +180,7 @@ export function statue(s, night) {
   dot(1, -20, palette[4])
   dot(-1, -15, 'fff598')
   dot(1, -15, 'fff598')
-  const shadow = '<ellipse cy="1" rx="16" ry="3" opacity=".42" fill="#191833"/>'
+  const shadow = '<ellipse cy="6" rx="18" ry="3" opacity=".42" fill="#191833"/>'
   const flare = strength
     ? `<g class="keeper-light">${glow(0, -13, 7 + round(strength * 10), 'prism', 0.22 + strength * 0.43)}${seq(1 + round(strength * 3), (i) => group([-14, 14, -11, 12][i], [-17, -23, -34, -32][i], '<path d="M0-2v4m-1-2h3" stroke="#e8fff8"/>'))}</g>`
     : ''
@@ -166,6 +191,7 @@ export function statue(s, night) {
     shadow +
     shrine(s) +
     layer() +
+    engraving(s.commits, s.today) +
     flare +
     '</g>'
   )
