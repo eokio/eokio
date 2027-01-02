@@ -5,6 +5,7 @@ import { activity } from './activity.mjs'
 import { dateOf, dayOf } from './calendar.mjs'
 import { replay, resume, next, seed, rebuild } from './life.mjs'
 import { pack, restore } from './snapshot.mjs'
+import { canvas } from './pixel.mjs'
 import { paint } from './paint.mjs'
 import { statue } from './keeper.mjs'
 
@@ -194,4 +195,16 @@ test('different habitats render from the same snapshot without modifying it', ()
     assert.doesNotMatch(svg, /undefined|NaN|Infinity|<script|<image|<foreignObject|href=/)
   }
   assert.deepEqual(s, before)
+})
+
+test('pixel runs join only across identical spans and layers clear their own ink', () => {
+  const p = canvas({ left: -3, top: -2, width: 6, height: 6 })
+  p.rect(-4, -3, 7, 7, 'ffcc00')
+  p.rect(-2, 0, 3, 2, '225577')
+  const svg = p.layer()
+  assert.match(svg, /M-3 -2h6v2H-3ZM-3 0h1v2H-3ZM1 0h2v2H1ZM-3 2h6v2H-3Z/)
+  assert.match(svg, /M-2 0h3v2H-2Z/)
+  p.oval(-4, -2, 1, 0, 'ffffff')
+  assert.match(p.layer(), /M-3 -2h1v1H-3Z/)
+  assert.doesNotMatch(p.layer(), /<path/)
 })

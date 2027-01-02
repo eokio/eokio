@@ -11,27 +11,64 @@ export function random(seed) {
   }
 }
 export function canvas({ left = 0, top = 0, width = W, height = H } = {}) {
-  const rows = Array.from({ length: height }, () => new Array(width))
+  const pixels = new Uint16Array(width * height)
+  const ids = new Map()
+  const palette = [null]
+  let start = height
+  let end = 0
+  function ink(c) {
+    let i = ids.get(c)
+    if (i === undefined) {
+      i = palette.length
+      palette.push(c)
+      ids.set(c, i)
+    }
+    return i
+  }
   function rect(x, y, w, h, c) {
     x = round(x) - left
     y = round(y) - top
     const l = max(x, 0),
       r = min(width, x + round(w))
-    if (l >= r) return
-    for (let k = max(0, y); k < min(height, y + round(h)); k++) rows[k].fill(c, l, r)
+    const first = max(y, 0),
+      last = min(height, y + round(h))
+    if (l >= r || first >= last) return
+    start = min(start, first)
+    end = max(end, last)
+    const color = ink(c)
+    for (let k = first * width; k < last * width; k += width) {
+      for (let i = k + l; i < k + r; i++) pixels[i] = color
+    }
   }
   function dot(x, y, c) {
     x = round(x) - left
     y = round(y) - top
-    if (x >= 0 && x < width && y >= 0 && y < height) rows[y][x] = c
+    if (x < 0 || x >= width || y < 0 || y >= height) return
+    start = min(start, y)
+    end = max(end, y + 1)
+    pixels[y * width + x] = ink(c)
   }
   function oval(x, y, w, h, c) {
     h = round(h)
-    x = round(x)
-    y = round(y)
-    for (let i = -h; i <= h; i++) {
-      const t = round(w * sqrt(1 - (i * i) / (h + 0.35) ** 2))
-      rect(x - t, y + i, t * 2 + 1, 1, c)
+    x = round(x) - left
+    y = round(y) - top
+    if (x + round(w) < 0 || x - round(w) >= width || y + h < 0 || y - h >= height || h < 0) return
+    const color = ink(c)
+    start = min(start, max(0, y - h))
+    end = max(end, min(height, y + h + 1))
+    const radius = (h + 0.35) ** 2
+    for (let i = 0; i <= h; i++) {
+      const t = round(w * sqrt(1 - (i * i) / radius))
+      const l = max(0, x - t)
+      const r = min(width, x + t + 1)
+      if (y - i >= 0 && y - i < height) {
+        const row = (y - i) * width
+        for (let j = row + l; j < row + r; j++) pixels[j] = color
+      }
+      if (i && y + i >= 0 && y + i < height) {
+        const row = (y + i) * width
+        for (let j = row + l; j < row + r; j++) pixels[j] = color
+      }
     }
   }
   function line(a, b, x, y, c) {
@@ -56,33 +93,44 @@ export function canvas({ left = 0, top = 0, width = W, height = H } = {}) {
     }
   }
   function layer() {
-    const paths = new Map()
-    for (let y = 0; y < height; y++) {
-      const row = rows[y]
+    const paths = []
+    const order = []
+    const spans = new Uint32Array(width)
+    for (let y = start; y < end; y++) {
+      const base = y * width
+      const next = base + width
       for (let x = 0; x < width;) {
-        const c = row[x],
-          a = x++
-        while (x < width && row[x] === c) x++
-        if (c)
-          paths.set(
-            c,
-            (paths.get(c) || '') +
-              'M' +
-              (a + left) +
-              ' ' +
-              (y + top) +
-              'h' +
-              (x - a) +
-              'v1H' +
-              (a + left) +
-              'Z',
-          )
+        const color = pixels[base + x]
+        const a = x++
+        while (x < width && pixels[base + x] === color) x++
+        if (!color) continue
+        if (paths[color] === undefined) {
+          order.push(color)
+          paths[color] = ''
+        }
+        if (!spans[a]) spans[a] = y + 1
+        if (
+          y + 1 < end &&
+          pixels[next + a] === color &&
+          (!a || pixels[next + a - 1] !== color) &&
+          (x === width || pixels[next + x] !== color)
+        ) {
+          let i = a + 1
+          while (i < x && pixels[next + i] === color) i++
+          if (i === x) continue
+        }
+        const pos = a + left
+        const from = spans[a] - 1
+        paths[color] += 'M' + pos + ' ' + (from + top) + 'h' + (x - a) + 'v' + (y + 1 - from) + 'H' + pos + 'Z'
+        spans[a] = 0
       }
-      row.fill(null)
     }
+    pixels.fill(0, start * width, end * width)
+    start = height
+    end = 0
     return (
       '<g shape-rendering="crispEdges">' +
-      [...paths].map(([c, d]) => '<path fill="#' + c + '" d="' + d + '"/>').join('') +
+      order.map((i) => '<path fill="#' + palette[i] + '" d="' + paths[i] + '"/>').join('') +
       '</g>'
     )
   }
