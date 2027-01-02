@@ -40,21 +40,22 @@ export async function loadScene(job) {
 }
 
 export function present(art, img, duration, center) {
-  const previous = art.lastElementChild
+  const landscape = art.firstElementChild
+  const previous = landscape.lastElementChild
   const offset = art.scrollLeft
   if (!previous || !duration) {
-    art.replaceChildren(img)
+    landscape.replaceChildren(img)
   } else {
     previous.setAttribute('aria-hidden', 'true')
     previous.style.position = 'absolute'
     previous.style.inset = '0 auto auto 0'
-    art.append(img)
+    landscape.append(img)
   }
   if (center) art.scrollLeft = (art.scrollWidth - art.clientWidth) / 2
   if (!previous || !duration) return
   if (art.scrollLeft !== offset)
     previous.style.transform = `translateX(${art.scrollLeft - offset}px)`
-  while (art.childElementCount > 3) art.firstElementChild.remove()
+  while (landscape.childElementCount > 3) landscape.firstElementChild.remove()
   const fade = img.animate([{ opacity: 0 }, { opacity: 1 }], {
     duration,
     easing: duration < 120 ? 'linear' : 'cubic-bezier(.23,1,.32,1)',

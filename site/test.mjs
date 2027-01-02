@@ -6,6 +6,7 @@ import { replay, next, seed } from '../grove/life.mjs'
 import { focus } from '../grove/sea.mjs'
 import { paint } from '../grove/paint.mjs'
 import { record } from './record.mjs'
+import { position, totals } from './keeper.mjs'
 import { frame, locate, link } from './archive.mjs'
 import { render } from './render.mjs'
 import { viewport } from './viewport.mjs'
@@ -32,6 +33,31 @@ test('each day and island matches the simulation and survives a link round trip'
       assert.deepEqual(locate(book, link(d, id)), { day: d, id })
     }
   }
+})
+
+test('Keeper totals follow the selected UTC day and reset only the calendar year', () => {
+  let commits = 0
+  let active = 0
+  let annual = 0
+  for (let day = 1; day <= end; day++) {
+    const stamp = dateOf(day)
+    const today = save.counts[stamp] ?? 0
+    if (stamp.endsWith('-01-01')) annual = 0
+    annual += today
+    commits += today
+    if (today) active++
+    assert.deepEqual(totals(book, day), { today, year: stamp.slice(0, 4), annual, commits, active })
+  }
+})
+
+test('Keeper memories combine records and carvings on the same day', () => {
+  const days = book.memories.map((m) => m.day)
+  assert.equal(days.at(-1), 1)
+  assert.ok(days.every((d, i) => !i || d < days[i - 1]))
+  const moments = (day) => book.memories.find((m) => m.day === day).moments
+  assert.match(moments(254)[0], /cracked/)
+  assert.match(moments(264)[0], /flower/)
+  assert.deepEqual(moments(978), ['New daily record · 82 commits', 'A new carving · 400 commits'])
 })
 
 test('the landing artwork matches the profile and malformed dates stay in the archive', () => {
@@ -91,6 +117,11 @@ test('the full-screen scene expands beyond the profile without cropping the cent
     assert.ok((w * height) / h >= 300)
     assert.equal(left + width / 2, 240)
     assert.ok(top < 0 && top + height >= 270)
+    const spot = position(w, h, bounds)
+    assert.ok(spot.width >= 48 && spot.height >= 48)
+    const offset = ((width * h) / height - w) / 2
+    assert.ok(spot.x - spot.width / 2 > offset && spot.x + spot.width / 2 < offset + w)
+    assert.ok(spot.y > spot.height / 2 && spot.y + spot.height / 2 < h)
     const state = frame(book, end)
     for (const view of [null, state.sea.islands[0]]) {
       const svg = paint(state, view, bounds)

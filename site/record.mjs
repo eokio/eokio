@@ -20,9 +20,12 @@ const milestones = {
 export function record(save) {
   const { counts, state } = restore(save, lastDay())
   const days = [null]
+  const activeDays = [0]
   const weeks = [[0, []]]
   const isles = [{ born: 1 }]
   const stories = []
+  const memories = []
+  let peak = 0
   let s = seed()
   for (let day = 1; day <= state.day; day++) {
     const prev = s
@@ -35,6 +38,18 @@ export function record(save) {
         day - 1,
       )
     })
+    activeDays.push(activeDays.at(-1) + Number(s.today > 0))
+    const moments = []
+    if (day === 1) moments.push('The Keeper took its place by the stream')
+    if (s.dry === 90) moments.push('A long drought cracked the stone')
+    if (s.revivals > prev.revivals) moments.push('Rain returned and a flower opened')
+    if (s.commits && !prev.commits) moments.push('The crystal shone for the first time')
+    else if (s.today > peak) moments.push(`New daily record · ${s.today} commits`)
+    peak = Math.max(peak, s.today)
+    if (Math.floor(s.commits / 100) > Math.floor(prev.commits / 100))
+      moments.push(`A new carving · ${Math.floor(s.commits / 100) * 100} commits`)
+    if (s.years.length === 1 && !prev.years.length) moments.push('Moss reached the Keeper’s ears')
+    if (moments.length) memories.push({ day, moments })
     if (day === 1) note('The first day of the grove')
     for (const [key, date] of Object.entries(s.events)) if (date === day) note(milestones[key])
     if (s.years.length > prev.years.length)
@@ -60,8 +75,18 @@ export function record(save) {
       s.revivals,
       s.years.length,
       s.sea.whale,
+      s.commits,
     ])
   }
   assert.deepEqual(s, state)
-  return { days, weeks, isles, stories: stories.reverse(), events: s.events, years: s.years }
+  return {
+    days,
+    activeDays,
+    weeks,
+    isles,
+    memories: memories.reverse(),
+    stories: stories.reverse(),
+    events: s.events,
+    years: s.years,
+  }
 }

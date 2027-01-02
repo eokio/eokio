@@ -16,7 +16,7 @@ export function name(id) {
 }
 
 export function frame(book, day) {
-  const [today, water, wood, leaves, fruit, rabbits, awake, dry, revivals, year, whale] =
+  const [today, water, wood, leaves, fruit, rabbits, awake, dry, revivals, year, whale, commits] =
     book.days[day]
   const [ancestry, islands] = book.weeks[Math.floor(day / 7)]
   const events = Object.fromEntries(Object.entries(book.events).filter(([, d]) => d <= day))
@@ -24,6 +24,7 @@ export function frame(book, day) {
   return {
     day,
     today,
+    commits,
     water,
     wood,
     leaves,

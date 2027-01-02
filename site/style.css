@@ -105,9 +105,6 @@ svg:not(.sprite) {
   background: linear-gradient(#172256, #a268a7 70%, #444a91);
   cursor: zoom-in;
 }
-#art:focus-visible {
-  outline-offset: -5px;
-}
 #art::-webkit-scrollbar {
   display: none;
 }
@@ -259,10 +256,6 @@ nav {
   color: var(--quiet);
   line-height: 1.55;
   white-space: nowrap;
-}
-#rain:before {
-  content: '·';
-  margin: 0 7px;
 }
 .when {
   grid-area: date;
@@ -725,9 +718,6 @@ h2 {
     margin-right: -9px;
     font-size: 12px;
   }
-  #rain:before {
-    margin: 0 4px;
-  }
 }
 @media (max-width: 346px) {
   .brand {
@@ -830,5 +820,298 @@ h2 {
     background: var(--panel);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+  }
+}
+#landscape {
+  height: 100%;
+  width: max-content;
+  min-width: 100%;
+}
+#landscape:focus-visible {
+  outline-offset: -5px;
+}
+#keeper {
+  position: absolute;
+  border-radius: 16px;
+  touch-action: pan-x pinch-zoom;
+}
+#keeper[hidden] {
+  display: none;
+}
+#keeper span {
+  position: absolute;
+  bottom: 100%;
+  margin-bottom: 6px;
+  white-space: nowrap;
+  font-size: 13px;
+  padding: 7px 13px;
+  color: #fff7e6;
+  background: #161831e8;
+  border-radius: 20px;
+  border: 1px solid #ffffff40;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity 0.16s,
+    transform 0.16s ease-out;
+}
+#keeper:focus-visible span {
+  opacity: 1;
+  transform: none;
+}
+#rain {
+  min-height: 0;
+  position: relative;
+  display: inline-flex;
+  vertical-align: baseline;
+  gap: 5px;
+  border-radius: 5px;
+}
+#rain:before {
+  content: '';
+  width: 8px;
+  height: 11px;
+  background: linear-gradient(110deg, #eeffff 0 35%, #78f1ff 35% 65%, #3bb0d2 65%);
+  clip-path: polygon(50% 0, 100% 48%, 50% 100%, 0 48%);
+  margin: 0 0 0 8px;
+}
+#rain:after {
+  content: '';
+  position: absolute;
+  inset: -4px -5px -5px 0;
+}
+@media (hover: hover) and (pointer: fine) {
+  #keeper:hover span {
+    opacity: 1;
+    transform: none;
+  }
+  #keeper:hover {
+    background: radial-gradient(ellipse at 50% 68%, #9effff38, transparent 62%);
+  }
+  #rain:hover,
+  #back:hover {
+    color: var(--gold);
+  }
+  #memories:hover {
+    background-color: #ffffff22;
+  }
+}
+dialog[data-mode='keeper'],
+dialog[data-mode='memories'] {
+  width: min(410px, calc(100vw - 28px));
+  --tint: rgb(22 22 47 / 84%);
+}
+dialog[data-mode='keeper'] .bar {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  padding: 0;
+  border: 0;
+  background: none;
+  backdrop-filter: none;
+}
+dialog[data-mode='keeper'] #heading {
+  display: none;
+}
+dialog[data-mode='keeper'] #content {
+  text-align: center;
+  background: radial-gradient(ellipse 86% 50% at 50% 0%, #5f66aa66, transparent 96%);
+  padding: 20px 26px 24px;
+}
+.shrine {
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse 35% 65%, #6da6df42, transparent);
+}
+.shrine .portrait {
+  width: 214px;
+  max-width: 100%;
+}
+#keeper-title {
+  font-size: 32px;
+  letter-spacing: -0.035em;
+  margin: 2px 0 4px;
+}
+.keeper-date {
+  font-size: 13px;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+.keeper-date span {
+  margin: 0 6px;
+}
+.inscription {
+  font-size: 14px;
+  margin: 14px auto 0;
+  color: #e5e4f5;
+  max-width: 28ch;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+.totals {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 18px 0 0;
+  border-top: 1px solid var(--line);
+  margin: 20px 0 24px;
+  font-variant-numeric: tabular-nums;
+}
+.totals div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 4px;
+}
+.totals dt {
+  font-size: 12px;
+  color: #d5d6ef;
+}
+.totals dd {
+  font-size: 22px;
+  letter-spacing: -0.025em;
+  margin: 0;
+}
+.totals div:first-child {
+  grid-column: 1/-1;
+  margin-bottom: 22px;
+}
+.totals div:first-child dd {
+  font-size: 44px;
+  line-height: 1.04;
+  color: var(--gold);
+  letter-spacing: -0.04em;
+  font-weight: 500;
+}
+.totals div:first-child dt {
+  font-size: 14px;
+}
+.totals div:nth-child(3) {
+  border-inline: 1px solid var(--line);
+}
+#memories {
+  width: 100%;
+  background: #ffffff12;
+  border: 1px solid #ffffff38;
+  min-height: 46px;
+  font-weight: 500;
+  font-size: 14px;
+}
+#memories svg {
+  width: 16px;
+}
+#back {
+  font-size: 14px;
+  color: #d5d6ef;
+  min-height: 32px;
+}
+dialog[data-mode='memories'] #content {
+  padding-top: 10px;
+}
+@media (max-width: 370px), (max-height: 680px) {
+  dialog[data-mode='keeper'] #content {
+    padding: 16px;
+  }
+  .shrine .portrait {
+    width: 150px;
+  }
+  #keeper-title {
+    font-size: 26px;
+  }
+  .inscription {
+    margin-top: 8px;
+    font-size: 13px;
+  }
+  .totals {
+    margin: 12px 0;
+    padding-top: 12px;
+  }
+  .totals div:first-child {
+    margin-bottom: 10px;
+  }
+  .totals div:first-child dd {
+    font-size: 36px;
+  }
+  .totals dt {
+    font-size: 11px;
+  }
+}
+@media (max-width: 370px) {
+  #rain {
+    gap: 3px;
+  }
+  #rain:before {
+    margin-left: 5px;
+  }
+}
+
+#keeper::before {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  left: 50%;
+  top: 65%;
+  width: 17px;
+  height: 17px;
+  background: #eaffff;
+  opacity: 0;
+  clip-path: polygon(50% 0, 61% 40%, 100% 50%, 61% 60%, 50% 100%, 39% 60%, 0 50%, 39% 40%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  #keeper::before {
+    animation: glint 5s ease-in-out infinite;
+  }
+  @keyframes glint {
+    0%,
+    17%,
+    100% {
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0.4);
+    }
+    7% {
+      opacity: 0.96;
+      transform: translate(-50%, -50%) scale(1);
+    }
+  }
+  .portrait .keeper-light {
+    animation: shimmer 3s ease-in-out infinite;
+  }
+  @keyframes shimmer {
+    50% {
+      opacity: 0.6;
+    }
+  }
+}
+@media (max-height: 560px) and (min-width: 520px) {
+  dialog[data-mode='keeper'] {
+    width: min(620px, 94vw);
+    max-height: 94dvh;
+  }
+  dialog[data-mode='keeper'] #content {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 22px 18px;
+  }
+  dialog[data-mode='keeper'] .bar {
+    top: 6px;
+    right: 6px;
+  }
+  .totals {
+    border: 0;
+    margin: 6px 0 16px;
+  }
+  .totals div:first-child {
+    margin-bottom: 16px;
+  }
+  .counts {
+    padding-left: 14px;
+    border-left: 1px solid var(--line);
+  }
+  .inscription {
+    max-width: 26ch;
+  }
+  .keeper-date {
+    font-size: 12px;
   }
 }

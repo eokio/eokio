@@ -3,6 +3,7 @@ import { loadScene, present } from './scenes.mjs'
 import { habitats, seasons, season, focus } from '../grove/sea.mjs'
 import { frame, locate, name, link } from './archive.mjs'
 import { viewport } from './viewport.mjs'
+import { panel, position } from './keeper.mjs'
 import { sprite } from './sprite.mjs'
 
 const $ = (id) => document.getElementById(id)
@@ -131,10 +132,21 @@ function display(view, { img, night }, width, height) {
   lastWidth = width
   lastHeight = height
   document.body.classList.toggle('daylight', !night)
-  art.setAttribute('aria-label', img.alt + '. Toggle controls')
+  $('landscape').setAttribute('aria-label', img.alt + '. Toggle controls')
+  $('keeper').hidden = id !== 0
+  if (!id && (resized || travel)) {
+    const spot = position(width, height, viewport(width, height))
+    Object.assign($('keeper').style, {
+      left: spot.x - spot.width / 2 + 'px',
+      top: spot.y - spot.height / 2 + 'px',
+      width: spot.width + 'px',
+      height: spot.height + 'px',
+    })
+  }
   $('name').textContent = name(id)
   $('season').textContent = seasons[season(day)] + ' season'
   $('rain').textContent = `${state.today} commit${state.today === 1 ? '' : 's'}`
+  $('rain').setAttribute('aria-label', $('rain').textContent + '. Meet the Keeper')
   $('age').textContent = 'Day ' + day.toLocaleString('en-US')
   $('date').value = dateOf(day)
   $('stamp').textContent = stamp(day)
@@ -229,7 +241,7 @@ document.addEventListener('visibilitychange', () => {
 })
 function expand() {
   const open = $('scene').classList.toggle('expanded')
-  if (open) art.focus({ preventScroll: true })
+  if (open) $('landscape').focus({ preventScroll: true })
   const label = open ? 'Show controls' : 'Hide controls'
   $('expand').ariaLabel = label
   $('expand').title = label
@@ -242,8 +254,8 @@ function expand() {
   for (const el of document.querySelectorAll('header,.controls')) el.inert = open
 }
 $('expand').onclick = expand
-art.onclick = expand
-art.onkeydown = (e) => {
+$('landscape').onclick = expand
+$('landscape').onkeydown = (e) => {
   if (e.key === 'Enter' || e.code === 'Space') {
     e.preventDefault()
     expand()
@@ -276,15 +288,17 @@ document.addEventListener('keydown', (e) => {
   }
 })
 
-function openPanel(title) {
+function openPanel(title, mode = '') {
   pause()
+  dialog.dataset.mode = mode
   $('heading').textContent = title
   $('content').replaceChildren()
-  dialog.showModal()
+  if (!dialog.open) dialog.showModal()
   dialog.scrollTop = 0
 }
 $('close').onclick = () => dialog.close()
 dialog.onclick = (e) => {
+  if (e.target !== dialog) return
   const r = dialog.getBoundingClientRect()
   if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)
     dialog.close()
@@ -305,6 +319,39 @@ function entry(parent, html, day, id) {
   parent.append(row)
   return row
 }
+
+function meetKeeper(day) {
+  openPanel('The Keeper', 'keeper')
+  $('content').innerHTML = panel(book, day, stamp)
+  $('memories').onclick = () => {
+    openPanel('Memories', 'memories')
+    const back = document.createElement('button')
+    back.id = 'back'
+    back.textContent = '‹ The Keeper'
+    back.onclick = () => {
+      meetKeeper(day)
+      $('memories').focus()
+    }
+    $('content').append(back)
+    back.focus()
+    let year
+    for (const memory of book.memories) {
+      if (memory.day > day) continue
+      const y = dateOf(memory.day).slice(0, 4)
+      if (year !== y) {
+        heading(y)
+        year = y
+      }
+      entry(
+        $('content'),
+        `<time>${stamp(memory.day).split(',')[0]}</time><span>${memory.moments.join('<br>')}</span>`,
+        memory.day,
+        0,
+      )
+    }
+  }
+}
+$('keeper').onclick = $('rain').onclick = () => meetKeeper((playing ? current : pending).day)
 
 $('place').onclick = $('atlas').onclick = () => {
   const { day, id } = playing ? current : pending

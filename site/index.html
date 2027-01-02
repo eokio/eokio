@@ -46,7 +46,12 @@
         </nav>
       </header>
       <section id="scene" aria-label="Grove landscape">
-        <div id="art" tabindex="0" role="button" aria-label="Toggle controls"></div>
+        <div id="art">
+          <div id="landscape" tabindex="0" role="button" aria-label="Toggle controls"></div>
+          <button hidden id="keeper" aria-label="Meet the Keeper" aria-haspopup="dialog">
+            <span>The Keeper</span>
+          </button>
+        </div>
         <button id="expand" class="glass" aria-label="Hide controls" title="Hide controls">
           <svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" /></svg>
         </button>
@@ -56,7 +61,10 @@
           <button id="place" aria-haspopup="dialog">
             <span id="name"></span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg>
           </button>
-          <div class="detail"><span id="season"></span><span id="rain"></span></div>
+          <div class="detail">
+            <span id="season"></span
+            ><button id="rain" aria-haspopup="dialog" title="Meet the Keeper"></button>
+          </div>
         </div>
         <div class="when">
           <label
